@@ -9,7 +9,7 @@ vm.runInContext(readFileSync(ROOT + 'talk.js', 'utf8'), ctx)
 vm.runInContext(readFileSync(ROOT + 'data.js', 'utf8'), ctx)
 const T = ctx.window.HT, D = ctx.window.HD
 const NAME = { l: '聞いてほしい', j: '笑わせてほしい', p: '褒めてほしい', q: '気遣ってほしい', s: 'そっとしてほしい' }
-const WHY = { l: '話の続きを聞き出す返事', j: '笑いに変える返事', p: 'その人の良さを言葉にする返事', q: '体や状況を先回りして気遣う返事', s: '言葉を足さずに寄り添う返事（かっこの動作）' }
+const WHY = { l: '話の続きを聞き出す返事', j: '笑いに変える返事', p: 'その人の良さを言葉にする返事', q: '体や状況を先回りして気遣う返事', s: '言葉で急かさず、そっとそばにいる返事（動作でなく一言。形で当たりがばれない）' }
 const errs = []
 const LIM = { line: 18, opt: 20, react: 18 }
 const len = s => [...s].length

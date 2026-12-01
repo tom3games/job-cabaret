@@ -86,17 +86,17 @@ window.HD = (() => {
     // ---- 嫌な客のさばき方（その客にだけ起きる）
     // セクハラ: 手が伸びてくるのは本当にアウト（黒服を呼ぶとお帰りで会計確定）。下ネタはかわすのが一番（黒服を呼んでも減給はしない。回数だけ使う）。我慢は店長が「しなくていい」と言う。被害側は金を引かれない
     touch: { only: true, noFine: true, who: 'guest', kind: 'two', snd: 'drop', line: t('（{n}の手が、こちらへ伸びてきた）', '({n}\'s hand reaches for you)'),
-      opts: [{ k: 'endure', ...t('我慢する', 'Put up with it') }, { k: 'dodge', ...t('笑顔でかわす', 'Smile and dodge') }, { k: 'call', ...t('黒服を呼ぶ', 'Call the staff') }], ok: 'call',
+      opts: [{ k: 'endure', ...t('我慢する', 'Put up with it') }, { k: 'dodge', ...t('手を払って、はっきり断る', 'Brush it off and say no clearly') }, { k: 'call', ...t('黒服を呼ぶ', 'Call the staff') }], ok: 'call',
       res: {
         endure: { ok: false, noFine: true, mood: -24, who: 'them', line: t('我慢しなくていい。次は呼んで', 'You do not have to put up with it. Call us next time') },
         dodge: { ok: false, noFine: true, mood: -8, line: t('手が滑ったぁ……俺、何してんだ', 'My hand slipped... what am I doing') },
         call: { ok: true, mood: 0, ban: true, kuro: true, vis: 's_kuro', who: 'them', line: t('お客様、こちらへ。本日はお帰りください', 'Sir, this way. Please head home for tonight') },
       } },
     dirty: { only: true, noFine: true, who: 'guest', kind: 'two', snd: 'tap', line: t('ねえ、彼氏いる？今夜、二人で抜けようよ〜', 'Got a boyfriend? Let us slip out tonight'),
-      opts: [{ k: 'endure', ...t('我慢する', 'Put up with it') }, { k: 'dodge', ...t('笑顔でかわす', 'Smile and dodge') }, { k: 'call', ...t('黒服を呼ぶ', 'Call the staff') }], ok: 'dodge',
+      opts: [{ k: 'endure', ...t('我慢する', 'Put up with it') }, { k: 'dodge', ...t('「ご冗談を」と線を引く', 'Draw the line: "You jest"') }, { k: 'call', ...t('黒服を呼ぶ', 'Call the staff') }], ok: 'dodge',
       res: {
         endure: { ok: false, noFine: true, mood: -22, who: 'them', line: t('我慢しなくていい。次は呼んで', 'You do not have to put up with it. Call us next time') },
-        dodge: { ok: true, mood: 16, line: t('「ご冗談を〜」か。……今の、俺が悪かった', '"You jest~" ...That one was on me') },
+        dodge: { ok: true, mood: 16, line: t('……はっきり断られた。俺が悪かった', '...Turned down flat. My bad') },
         call: { ok: false, noFine: true, mood: -10, kuro: true, line: t('え、黒服？……すまん。言いすぎた', 'Staff? ...Sorry. I went too far') },
       } },
     // 痛客: LINE交換・アフター。お店の枠でかわすのが正解。交換条件をにおわせる返事は営業停止
@@ -108,10 +108,10 @@ window.HD = (() => {
         trade: { ok: false, raid: 'trade', line: t('えっ、それ営業……', 'Wait, is that a sales pitch...') },
       } },
     after: { only: true, noFine: true, who: 'guest', kind: 'two', snd: 'tap', line: t('この後、アフターに行こうよ！', 'Let us go out after closing!'),
-      opts: [{ k: 'rule', ...t('お店のルールで、ごめんなさい', 'Shop rules, sorry') }, { k: 'go', ...t('いいですよ、行きましょう', 'Sure, let us go') }, { k: 'trade', ...t('ボトル入れてくれたら行きます', 'Order a bottle and I will') }], ok: 'rule',
+      opts: [{ k: 'rule', ...t('お店のルールで、ごめんなさい', 'Shop rules, sorry') }, { k: 'go', ...t('また今度なら、行きますよ', 'Maybe another time, then') }, { k: 'trade', ...t('ボトル入れてくれたら行きます', 'Order a bottle and I will') }], ok: 'rule',
       res: {
         rule: { ok: true, mood: 10, line: t('ルールなら仕方ないか……', 'Rules are rules...') },
-        go: { ok: false, noFine: true, mood: -16, line: t('（店の外で、朝まで待たれた）', '(He waited outside till dawn)') },
+        go: { ok: false, noFine: true, mood: -16, line: t('（その日から、店の外で待たれるようになった）', '(From that day, he waited outside the shop)') },
         trade: { ok: false, raid: 'trade', line: t('えっ、それ営業……', 'Wait, is that a sales pitch...') },
       } },
     // 値切り客: 割引は店のルールで断る。勝手に半額にすると補填は自分持ち
@@ -124,10 +124,10 @@ window.HD = (() => {
       } },
     // 元ホスト: 営業し返してくる。乗ると初回代を取られる
     pitch: { only: true, who: 'guest', kind: 'two', snd: 'paper', line: t('今度、うちの居酒屋に来なよ。1杯目は俺が持つ', 'Come to my izakaya. The first drink is on me'),
-      opts: [{ k: 'decline', ...t('お気持ちだけいただきます', 'Thanks, but no') }, { k: 'visit', ...t('じゃあ、今度行きます', 'Sure, I will come') }, { k: 'counter', ...t('私の指名が先ですよ', 'Request me first') }], ok: 'decline',
+      opts: [{ k: 'decline', ...t('お気持ちだけいただきます', 'Thanks, but no') }, { k: 'visit', ...t('じゃあ、来週予約して伺います', 'Sure, I will book for next week') }, { k: 'counter', ...t('私の指名が先ですよ', 'Request me first') }], ok: 'decline',
       res: {
         decline: { ok: true, mood: 12, line: t('そうか。気が向いたら来いよ', 'Fair enough. Come by when you feel like it') },
-        visit: { ok: false, mood: -14, cost: 20000, costL: t('居酒屋のボトル代', 'Izakaya bottle tab'), line: t('よし、来週な。ボトル入れてくれよ！', 'Great, next week. Bring a bottle!') },
+        visit: { ok: false, mood: -14, cost: 20000, costL: t('居酒屋のボトル代', 'Izakaya bottle tab'), line: t('（断れず、ボトルを入れさせられた）', '(Could not refuse. Pushed into a bottle)') },
         counter: { ok: true, mood: 16, line: t('やるな。営業し返されてる', 'Nice. I am being pitched to') },
       } },
     // 説教おじさん: 相づち連打
@@ -167,9 +167,9 @@ window.HD = (() => {
       raidLove: 'Playing on a guest\'s romantic feelings gets the club reported and shut down', raidTsuke: 'Someone reported a "do this and I will" deal', raidTrade: 'Someone reported your "order and I will" deal', raidMinor: 'You served alcohol to someone under 20', raidStamp: 'SHUT DOWN', toSlip: 'See payslip',
       minorSent: 'Staff will see him home', nomiFee: 'Request fee', spent: n => `${n} spent`, bottlesHud: n => `Orders ${n}`, again: 'Again', toTitle: 'Title', save: 'Save image', post: 'Post on X',
       job: 'Hostess club', name: 'One-night hostess', footer: 'tom3games.github.io/job-cabaret',
-      payComm: 'Sales share', payNomi: 'Request bonus', payBottle: 'Drink share', payMinor: 'Sharp eye', payBan: 'Ban handled', payEv: 'Crisis bonus', payTip: 'Mystery tip', dedSilent: 'Silence', dedEv: 'Botched incidents', evNote: (a, b) => `${a}/${b}`, tr: 'Senior', left: n => `${n} more`, dedWarn: 'Apology', dedRaid: 'Shutdown losses', unitN: 'x', unitB: '', unitT: 'x', unitP: '', unitK: '', note: (who, a) => `20% of ${who}'s ¥${a.toLocaleString()}`,
+      payComm: 'Sales share', payNomi: 'Request bonus', payBottle: 'Drink share', payMinor: 'Sharp eye', payBan: 'Removal handled', payEv: 'Crisis bonus', payTip: 'Mystery tip', dedSilent: 'Silence', dedEv: 'Botched incidents', evNote: (a, b) => `${a}/${b}`, tr: 'Senior', left: n => `${n} more`, dedWarn: 'Apology', dedRaid: 'Shutdown losses', unitN: 'x', unitB: '', unitT: 'x', unitP: '', unitK: '', note: (who, a) => `20% of ${who}'s ¥${a.toLocaleString()}`,
       ranks: { raid: 'SHUT\nDOWN', catch: 'SHARP\nEYE', zero: 'FIRED', low: 'ROOKIE', mid: 'PASS', top: 'NO.1\nTONIGHT', legend: 'LEGEND' }, rankName: { raid: 'Shut down', catch: 'Sharp-eyed rookie', zero: 'Fired', low: 'Rookie', mid: 'Pass', top: 'No.1 tonight', legend: 'Legendary rookie' },
-      comments: { raid: 'No club tomorrow. For either of us', catch: 'Zero sales. But you saved the club', zero: 'You served whom? Are you a chair?', low: 'You can listen. Now learn to talk', mid: 'Not bad. His wallet had more in it', top: 'He emptied his wallet, smiling', legend: 'Take my seat. Joking. Half joking', dad: 'My father came? Fear the bill', ban: 'Banning him was right. Putting up with it is not service' },
+      comments: { raid: 'No club tomorrow. For either of us', catch: 'Zero sales. But you saved the club', zero: 'You served whom? Are you a chair?', low: 'You can listen. Now learn to talk', mid: 'Not bad. His wallet had more in it', top: 'He emptied his wallet, smiling', legend: 'Take my seat. Joking. Half joking', dad: 'My father came? Fear the bill', ban: 'Having him escorted out was right. Putting up with it is not service' },
       shareText: (who, s, b, r, ev, all, sil) => `Hostess for a Night: ${who} spent ¥${s.toLocaleString()}, ${b} orders, ${ev}/${all} incidents handled, ${sil} silences. Rank "${r}" #OneDayJob`,
     },
   }

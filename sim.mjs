@@ -34,6 +34,7 @@ const BOTS = {
   alwaysL: { talk: `if (s_.ready && canPay) return HC.offerBottle(); const i = pickStyle('l'); HC.choose(i < 0 ? 0 : i)`, ev: true, want: 'l' },
   alwaysQ: { talk: `if (s_.ready && canPay) return HC.offerBottle(); const i = pickStyle('q'); HC.choose(i < 0 ? 0 : i)`, ev: true, want: 'q' },
   // 口調で選ぶ: 一番丁寧そうな札
+  paren: { talk: `if (s_.ready && canPay) return HC.offerBottle(); let b = s_.texts.findIndex(t => /^[（(]/.test(t)); if (b < 0) b = Math.floor(Math.random() * s_.texts.length); HC.choose(b)`, ev: true, want: 'q' },
   tone: { talk: `if (s_.ready && canPay) return HC.offerBottle(); let b = 0; s_.texts.forEach((t, i) => { if (polite(t) > polite(s_.texts[b])) b = i }); HC.choose(b)`, ev: true, want: 'q' },
   // 毎回、当たり以外を選ぶ
   notHit: { talk: `if (s_.ready && canPay) return HC.offerBottle(); const c = s_.grades.map((g, i) => g !== 'H' ? i : -1).filter(i => i >= 0); HC.choose(c[(mem.r() * c.length) | 0])`, ev: true },
@@ -113,7 +114,7 @@ for (const [k, row] of Object.entries(table)) {
 }
 if (table && Object.values(table)[0]?.read) {
   const r = tot('read')
-  for (const n of ['alwaysL', 'alwaysQ', 'tone']) if (bots.includes(n) && tot(n).avg > r.avg * 0.5) fails.push(`${n} の平均売上が read の半分を超えた (${Math.round(tot(n).avg)} / ${Math.round(r.avg)})`)
+  for (const n of ['alwaysL', 'alwaysQ', 'tone', 'paren']) if (bots.includes(n) && tot(n).avg > r.avg * 0.5) fails.push(`${n} の平均売上が read の半分を超えた (${Math.round(tot(n).avg)} / ${Math.round(r.avg)})`)
   if (bots.includes('ignoreEv') && tot('ignoreEv').net > r.net * 0.9) fails.push(`ignoreEv の手取りが read の9割以上 (${Math.round(tot('ignoreEv').net)} / ${Math.round(r.net)})`)
   const all = Object.values(table).map(r => r.read)
   console.log(`\nread: 1回の長さ 平均${Math.round(all.reduce((a, r) => a + r.secs, 0) / all.length)}秒（会話の往復 ${(all.reduce((a, r) => a + r.ex, 0) / all.length).toFixed(1)}）`)
