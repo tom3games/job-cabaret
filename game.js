@@ -2,7 +2,7 @@
 // v3: 客の本音（聞く・笑い・褒め・気遣い・そっと）は毎回くじ。台詞は客同士で共通なので、当たりは卓の持ち物としぐさを読まないと分からない
 //     返事には制限時間（グラスの泡が消えるまで）。会話の途中にくじで事件が割り込む
 // 描画は Canvas 2D、時間は固定60Hz（performance.now で数える）
-import { drawPayslip, totals } from './payslip.js?v=27'
+import { drawPayslip, totals } from './payslip.js?v=28'
 window.__jsUp = true
 const D = window.HD, T = window.HT
 const t_ = (ja, en) => ({ ja, en })
@@ -25,7 +25,7 @@ export const NUM = {
 }
 
 // ---------- 画像
-const V = '?v=27'
+const V = '?v=28'
 const IMG = {}
 const ITEMS = ['medicine', 'phone', 'papers', 'fish', 'nose', 'duck', 'ticket', 'book', 'cross', 'earbuds', 'readers', 'watch', 'cufflinks', 'tie', 'kairo', 'megusuri', 'drink', 'cards', 'coupons', 'pass']
 // 最初の画面に要る物だけ待つ。コールの絵や事件の人物は準備完了のあと裏で読む
