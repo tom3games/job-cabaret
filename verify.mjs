@@ -129,6 +129,10 @@ const toTurnNoEv = async q => { for (let i = 0; i < 900; i++) { const s = await 
 
 const stepsAll = () => p.evaluate(() => [...HC.T.HELLO, ...HC.T.TOPICS.flat(), ...HC.T.CLOSE, ...HC.T.GUESTS.flatMap(g => [g.hello, ...(g.topics || []).flat()].filter(Boolean))].length)
 const HOHRE = /^[…ん]/
+await t('[屁] 年配の男性客（部長・説教・セクハラ客）にだけ、たまに起きる。ほかの客には起きない', async () => {
+  const r = await p.evaluate(() => { const n = {}, bad = []; for (const g of HC.T.GUESTS) for (let s = 1; s <= 300; s++) { const t = HC.buildPlay(s, g.k); if (t.evQ.some(e => e.k === 'onara')) { n[g.k] = (n[g.k] || 0) + 1; if (!['bucho', 'sekkyo', 'sexh'].includes(g.k)) bad.push(g.k) } } return { n, bad } })
+  expect(!r.bad.length, JSON.stringify(r.bad)); for (const k of ['bucho', 'sekkyo', 'sexh']) expect((r.n[k] || 0) >= 10 && r.n[k] <= 90, k + ' ' + r.n[k]); return r.n
+})
 await t('[推理] 同じ一言でも、本音が違えば当たりの返事が変わる', async () => {
   const r = await p.evaluate(() => { const node = HC.T.HELLO[0], hits = {}; for (const w of HC.T.WANTS) { const t = HC.buildPlay(3, 'bucho', { want: w }); hits[w] = node.o.find(o => o.st === t.want).t.ja } return hits })
   expect(new Set(Object.values(r)).size === 5, JSON.stringify(r)); return r

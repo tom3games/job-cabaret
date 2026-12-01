@@ -38,3 +38,4 @@
 ## 文字
 - Zen Antique / Zen Old Mincho / Zen Kaku Gothic New / Zen Maru Gothic / Dela Gothic One（Google Fonts, SIL OFL）
 
+- snd/onara.mp3: 作者の録音（2026-12-01・0.7秒に切り出し）

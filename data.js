@@ -83,6 +83,16 @@ window.HD = (() => {
     pizza: { img: 'e_pizza', who: 'them', kind: 'two', rare: true, snd: 'bell', line: t('ピザ、お届けに来ました', 'Pizza delivery!'),
       opts: [{ k: 'share', ...t('一緒に食べましょう', 'Let us share it') }, { k: 'no', ...t('頼んでないです', 'We did not order') }], ok: 'share',
       win: t('深夜のピザ、最高！', 'Midnight pizza! Yes!'), lose: t('食べたかったのに……', 'I wanted some...'), mood: [14, -6] },
+    // 2026-12-01 本人の案: 年配の男性客（部長・説教・セクハラ客）がたまに屁をこいて「ソファの音」と言い張る。笑われるのはごまかすおじさん。
+    // 音は本人の録音（snd/onara.mp3。2026-12-01）
+    onara: { rare: true, forGuest: ['bucho', 'sekkyo', 'sexh'], who: 'guest', kind: 'two', snd: 'onara', line: t('（ぷぅ……）……今の、ソファの音だから', '(Pfft...) ...That was the sofa'),
+      opts: [{ k: 'deaf', ...t('聞こえなかったふりをする', 'Pretend you heard nothing') }, { k: 'sofa', ...t('「ソファ、古くなってますね」', '"This sofa is getting old"') }, { k: 'blurt', ...t('「今、しましたよね？」', '"You just did, right?"') }], ok: 'deaf',
+      res: {
+        deaf: { ok: true, mood: 12, line: t('……君、できる子だね', '...You are a sharp one') },
+        sofa: { ok: true, mood: 6, line: t('そ、そうなんだよ。古いんだよ、このソファ', 'R-right. It is an old sofa') },
+        blurt: { ok: false, noFine: true, mood: -14, line: t('（真っ赤になって）……してない', '(Turning red) ...I did not') },
+      },
+      win: t('……君、できる子だね', '...You are a sharp one'), lose: t('……換気、しよっか', '...Maybe we should air the room out'), mood: [12, -10] },
     // ---- 嫌な客のさばき方（その客にだけ起きる）
     // セクハラ: 手が伸びてくるのは本当にアウト（黒服を呼ぶとお帰りで会計確定）。下ネタはかわすのが一番（黒服を呼んでも減給はしない。回数だけ使う）。我慢は店長が「しなくていい」と言う。被害側は金を引かれない
     touch: { only: true, noFine: true, who: 'guest', kind: 'two', snd: 'drop', line: t('（{n}の手が、こちらへ伸びてきた）', '({n}\'s hand reaches for you)'),
