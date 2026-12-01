@@ -393,6 +393,20 @@ await t('データの英語（画面の文言・事件・ドリンク・コー�
   const r = await p.evaluate(() => { const bad = []; const walk = o => { if (!o || typeof o !== 'object') return; if (typeof o.ja === 'string' && typeof o.en === 'string' && /[ぁ-んァ-ヶ一-龠]/.test(o.en)) bad.push(o.en); for (const k in o) walk(o[k]) }; walk(HC.D); return bad.slice(0, 5) })
   expect(!r.length, JSON.stringify(r))
 })
+await t('会話の英語（全客・全話題・一言・3択・反応・冷めた一言）に日本語が残っていない・長すぎない', async () => {
+  const r = await p.evaluate(() => {
+    const JA = /[ぁ-んァ-ヶ一-龠]/, bad = [], long = []; let n = 0
+    const chk = (o, lim, where) => { if (!o || typeof o.en !== 'string') { bad.push(where + ' no en'); return } n++; if (JA.test(o.en)) bad.push(o.en); if (o.en.length > lim) long.push(o.en.length + ' ' + o.en) }
+    const step = (s, where) => { chk(s.s, 44, where); for (const o of s.o) { chk(o.t, 44, where); chk(o.r, 44, where) } }
+    const T = HC.T
+    T.HELLO.forEach(s => step(s, 'hello')); T.TOPICS.flat().forEach(s => step(s, 'topic')); T.CLOSE.forEach(s => step(s, 'close'))
+    for (const w in T.COLD) T.COLD[w].forEach(c => chk(c, 44, 'cold'))
+    for (const g of T.GUESTS) { if (g.hello) step(g.hello, g.k + ' hello'); (g.topics || []).flat().forEach(s => step(s, g.k + ' topic')); for (const k in g.lines) [].concat(g.lines[k]).forEach(c => chk(c, 44, g.k + ' ' + k)) }
+    for (const k in T.GAGTALK) { T.GAGTALK[k].miss.forEach(c => chk(c, 44, k + ' miss')); for (const w in T.GAGTALK[k].deny) T.GAGTALK[k].deny[w].forEach(c => chk(c, 56, k + ' deny')) }
+    return { n, bad: bad.slice(0, 8), long: long.slice(0, 8) }
+  })
+  expect(!r.bad.length && !r.long.length, JSON.stringify(r)); return r.n + '件'
+})
 await p.close()
 
 // ---- 3サイズ × 全画面
