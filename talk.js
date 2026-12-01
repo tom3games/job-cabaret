@@ -202,25 +202,25 @@ window.HT = (() => {
     s: [P('今は、そっとしといて|Leave me alone for now'), P('……少し、静かにしたいな|...I would like some quiet'), P('静かに飲みたいんだ|I want to drink quietly')],
   }
 
-  // ---- 手がかり。卓の持ち物（押すと説明）としぐさ。どれも1〜2個の本音を指し、重ねると1つに絞れる
+  // ---- 手がかり。卓の持ち物（押すと説明）としぐさ。どれも1〜2個の本音を指す。説明は見た物だけで、本音の言葉は書かない。持ち物の片方は本音と関係ない物なので、しぐさを重ねて絞る
   const ITEMS = {
-    papers: { w: 'l', ...P('くしゃくしゃの書類。何かあって話したい|Crumpled papers. Something to vent about') },
-    phone: { w: 'ls', ...P('伏せたスマホ。話したいか、触れたくないか|Phone face down. Talk, or avoid it') },
-    medicine: { w: 'lq', ...P('胃薬。聞いてほしいか、体がつらいか|Stomach pills. Wants to vent, or feels bad') },
-    readers: { w: 'q', ...P('老眼鏡。メニューの字が小さくてつらそう|Reading glasses. The menu is too small') },
-    book: { w: 's', ...P('文庫本。ひとりの時間が好きな人|A paperback. Likes time alone') },
-    earbuds: { w: 's', ...P('片耳だけイヤホン。静かにしたい|One earbud still in. Wants quiet') },
-    cross: { w: 's', ...P('クロスワードの雑誌。静かに過ごしたい|A crossword book. Wants a quiet night') },
-    ticket: { w: 'j', ...P('お笑いライブの半券。笑いたい夜|Comedy show stub. Wants to laugh') },
-    nose: { w: 'j', ...P('鼻メガネ。笑いたくて持ってきた|Joke glasses. Brought them to laugh') },
-    duck: { w: 'j', ...P('サングラスのアヒル。笑いたい夜|A duck in sunglasses. Wants to laugh') },
-    fish: { w: 'jp', ...P('変な魚のキーホルダー。笑いか、注目か|Goofy fish charm. Laughs, or attention') },
-    watch: { w: 'p', ...P('新調した腕時計。気づいてほしい|A new watch. Wants you to notice') },
-    cufflinks: { w: 'p', ...P('新しいカフスボタン。気づいてほしい|New cufflinks. Wants you to notice') },
-    tie: { w: 'p', ...P('おろしたてのネクタイ。気づいてほしい|A brand-new tie. Wants you to notice') },
-    kairo: { w: 'q', ...P('使い捨てカイロ。体が冷えている|A hand warmer. Feeling cold') },
-    megusuri: { w: 'q', ...P('目薬。目が疲れている|Eye drops. Tired eyes') },
-    drink: { w: 'q', ...P('栄養ドリンク。疲れがたまっている|An energy drink. Worn out') },
+    papers: { w: 'l', ...P('くしゃくしゃの書類|Crumpled papers') },
+    phone: { w: 'ls', ...P('伏せたスマホ|A phone, face down') },
+    medicine: { w: 'lq', ...P('胃薬|Stomach pills') },
+    readers: { w: 'q', ...P('老眼鏡。メニューを遠ざけて見ている|Reading glasses. Holds the menu far away') },
+    book: { w: 's', ...P('読みかけの文庫本|A half-read paperback') },
+    earbuds: { w: 's', ...P('片耳に入れたままのイヤホン|One earbud still in') },
+    cross: { w: 's', ...P('クロスワードの雑誌|A crossword book') },
+    ticket: { w: 'j', ...P('お笑いライブの半券|A comedy show stub') },
+    nose: { w: 'j', ...P('鼻メガネ|Joke glasses') },
+    duck: { w: 'j', ...P('サングラスのアヒル|A duck in sunglasses') },
+    fish: { w: 'jp', ...P('変な魚のキーホルダー|A goofy fish charm') },
+    watch: { w: 'p', ...P('新しい腕時計。卓の上に出している|A new watch, left on the table') },
+    cufflinks: { w: 'p', ...P('光るカフスボタン|Shiny new cufflinks') },
+    tie: { w: 'p', ...P('おろしたてのネクタイ|A brand-new tie') },
+    kairo: { w: 'q', ...P('使い捨てカイロ|A hand warmer') },
+    megusuri: { w: 'q', ...P('目薬|Eye drops') },
+    drink: { w: 'q', ...P('空になった栄養ドリンク|An empty energy drink') },
   }
   // 卓に置くが本音とは別の物（財布と、変な客の目印）
   const EXTRA = {

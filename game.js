@@ -2,7 +2,7 @@
 // v3: 客の本音（聞く・笑い・褒め・気遣い・そっと）は毎回くじ。台詞は客同士で共通なので、当たりは卓の持ち物としぐさを読まないと分からない
 //     返事には制限時間（グラスの泡が消えるまで）。会話の途中にくじで事件が割り込む
 // 描画は Canvas 2D、時間は固定60Hz（performance.now で数える）
-import { drawPayslip, totals } from './payslip.js?v=37'
+import { drawPayslip, totals } from './payslip.js?v=38'
 window.__jsUp = true
 const D = window.HD, T = window.HT
 const t_ = (ja, en) => ({ ja, en })
@@ -18,14 +18,14 @@ function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>>
 // ---------- 釣り合いの数字（sim.mjs で確かめる）
 // 返事の制限時間 = max(ボトルの段ごとの基準, 読む時間) 。読む時間 = 2.5秒 + 一言1字0.15秒 + 3択1字0.07秒（2026-11-07 本人「時間制限早すぎ」で約1.6〜2倍に）
 export const NUM = {
-  START: 30, HIT: 14, MISS: -12, SILENT: -14, SIL_OUT: 3, PUSH: -18, SOLD: -10, STOP: -20, ID_OK: 14, NOMI_FEE: 10000, MAXEX: 12,
-  TURN: [11, 10, 9, 8.5, 8], READ0: 2.5, READ_LINE: 0.15, READ_OPT: 0.07, HELLO_PLUS: 1.5, ROOKIE_PLUS: 2,
+  START: 30, HIT: 14, MISS: -16, SILENT: -14, SIL_OUT: 3, PUSH: -18, SOLD: -10, STOP: -20, ID_OK: 14, NOMI_FEE: 10000, MAXEX: 12,
+  TURN: [10, 8.5, 7.5, 6.5, 6], READ0: 2.5, READ_LINE: 0.15, READ_OPT: 0.07, HELLO_PLUS: 1.5, ROOKIE_PLUS: 2,
   EV_TWO: 3.4, EV_MASH: 3.8, EV_QUICK: 1.8, EV_PAY: 10000, EV_FINE: 10000, SIL_FINE: 1000,
   HAPPY: 60, WARN: 10000, RAID: 1000000, MINOR: 5000, BAN: 30000, NOMI: 3000, PER_BOTTLE: 1000, COMM: 0.2,
 }
 
 // ---------- 画像
-const V = '?v=37'
+const V = '?v=38'
 const IMG = {}
 const ITEMS = ['medicine', 'phone', 'papers', 'fish', 'nose', 'duck', 'ticket', 'book', 'cross', 'earbuds', 'readers', 'watch', 'cufflinks', 'tie', 'kairo', 'megusuri', 'drink', 'cards', 'coupons', 'pass']
 // 最初の画面に要る物だけ待つ。コールの絵や事件の人物は準備完了のあと裏で読む
@@ -41,7 +41,7 @@ const faces = g => [g.k, g.k + '_h', g.k + '_c'].filter(n => HAS.has(n))
 
 // ---------- 場面の座標（背景 1536x1024、人物は 640x960 に縮めてあるが 896x1344 のつもりで置く）
 const SW = 1536, SH = 1024, CY = 784, CS = 0.62, IW = 896, IH = 1344
-// 卓の上: 本音の持ち物2つ・財布か目印・グラス（スマホ縦で見える 470〜1070 の中）
+// 卓の上: 持ち物2つ（本物1つ・関係ない物1つ）・財布か目印・グラス（スマホ縦で見える 470〜1070 の中）
 const SPOT = [{ x: 530, y: 905, h: 100 }, { x: 672, y: 925, h: 100 }, { x: 815, y: 930, h: 86 }]
 const GLASS = { x: 985, y: 930, h: 230 }
 
@@ -56,9 +56,15 @@ const hasW = (o, w) => o.w.includes(w)
 // ---------- 1回のくじ。同じ種なら同じ客・同じ本音・同じ持ち物・同じ話題順・同じ事件
 // 客に合う物だけ出す。itemPool がある客はその物だけ。無い客は共通の物から avoidItems を外し、専用の物（only）は addItems にある物だけ足す
 const itemOk = (g, k) => g.itemPool ? g.itemPool.includes(k) : !(g.avoidItems || []).includes(k) && (!T.ITEMS[k].only || (g.addItems || []).includes(k))
+// 持ち物は2つ。1つは本音を指し、もう1つは本音と関係ない物（どちらが本物かは、しぐさと反応で見分ける）。並びもくじ
 function pickItems(want, r, avoid = [], g = {}) {
-  const pool = Object.keys(T.ITEMS).filter(k => hasW(T.ITEMS[k], want) && !avoid.includes(k) && itemOk(g, k))
-  const a = []; while (a.length < 2 && pool.length) a.push(pool.splice((r() * pool.length) | 0, 1)[0])
+  const ok = k => !avoid.includes(k) && itemOk(g, k)
+  const real = Object.keys(T.ITEMS).filter(k => hasW(T.ITEMS[k], want) && ok(k)), fake = Object.keys(T.ITEMS).filter(k => !hasW(T.ITEMS[k], want) && ok(k))
+  const a = []
+  if (real.length) a.push(real.splice((r() * real.length) | 0, 1)[0])
+  const from = fake.length && g.speech !== 'hoh' ? fake : real  // しぐさが出ない客（源さん）は2つとも本物。重ねて絞る
+  if (from.length) a.push(from.splice((r() * from.length) | 0, 1)[0])
+  if (a.length === 2 && r() < 0.5) a.reverse()
   return a
 }
 function buildPlay(seed, guestKey, opts = {}) {
@@ -140,7 +146,8 @@ function present(node, kind, again) {
   t.limit = turnLimit(t, node); t.deadline = G.t + t.limit; G.clock = { t0: G.t, t1: t.deadline }
   setCards(t.choices); refreshBottle()
   // しぐさ。本音を指すものから、往復ごとに違う一行。変わり目は酔った合図
-  const gs = T.GEST.filter(x => hasW(x, t.want)); t.curGest = gs[(t.gest0 + t.ex) % gs.length]
+  // しぐさは2往復に1回だけ（偶数の往復）。出ない往復は、前に見たしぐさと持ち物を覚えて選ぶ
+  const gs = T.GEST.filter(x => hasW(x, t.want)), showG = t.ex % 2 === 0; t.curGest = showG ? gs[(t.gest0 + t.ex / 2) % gs.length] : null
   if (t.g.speech === 'hoh') {
     say(tx(T.HOH.line[(t.ex + t.gest0) % T.HOH.line.length])); setClue(`${tx(T.HOH.tr)}「${tx(node.s)}」`, 'tr')
   } else {
@@ -148,7 +155,8 @@ function present(node, kind, again) {
     if (t.switchNow) { t.switchNow = false; setClue(tx(t.g.sw || T.SWITCH), 'tip') }
     else if (kind === 'hello' && store.get('jc_tut_i') !== '1') { store.set('jc_tut_i', '1'); setClue(L().tut.items, 'tip') }
     else if (store.get('jc_tut') !== '1' && bottleReady(t)) { store.set('jc_tut', '1'); setClue(L().tut.bottle, 'tip') }
-    else if (GAGTALK[t.gag]) { const d = GAGTALK[t.gag].deny[t.want]; setClue(tx(d[(t.gest0 + t.ex) % d.length])) }
+    else if (!showG) { setClue('　'); $('#clue').style.visibility = 'hidden' }  // 行の場所は残す（隠すと人物と卓がずれる）
+    else if (GAGTALK[t.gag]) { const d = GAGTALK[t.gag].deny[t.want]; setClue(tx(d[(t.gest0 + t.ex / 2) % d.length])) }
     else setClue(tx(t.curGest))
   }
   updateHud()
@@ -419,7 +427,7 @@ function rankOf(t) {
   if (G.ended === 'catch') return 'catch'
   const A = affordable(t), n = t.tier
   if (!n) return 'zero'
-  if (n >= A) return t.happy ? 'legend' : 'top'
+  if (n >= A) return t.happy && t.misses <= 1 && (G.evOk || 0) >= (G.evAll || 0) ? 'legend' : 'top'  // 伝説は外し1回以内・事件を全部さばいた時だけ
   return n >= A - 1 ? 'mid' : 'low'
 }
 function buildSlip() {
@@ -464,7 +472,7 @@ function takeSnap(t, n) {
 // ---------- 文字とボタン
 function say(s, cls = '') { const b = $('#bubble'); b.textContent = s; b.className = cls; b.hidden = false; layout() }
 function hideBubble() { $('#bubble').hidden = true }
-function setClue(s, cls = '') { const c = $('#clue'); c.textContent = s; c.className = cls; c.hidden = false; layout() }
+function setClue(s, cls = '') { const c = $('#clue'); c.textContent = s; c.className = cls; c.hidden = false; c.style.visibility = ''; layout() }
 function hideClue() { $('#clue').hidden = true }
 function setCards(list, off) {
   const box = $('#cards')

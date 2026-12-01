@@ -152,10 +152,17 @@ await t('[推理] 3択には毎回、本音の返事がちょうど1つ。ほか
   }
   expect(!bad.length, bad.slice(0, 4).join(' / ')); return { turns: n }
 })
-await t('[推理] 卓の持ち物2つを重ねると本音が1つに絞れ、しぐさも本音を指す（全客×80回のくじ）', async () => {
-  const r = await p.evaluate(() => { const bad = []; let n = 0; for (const g of HC.T.GUESTS) for (let s = 1; s <= 80; s++) { const t = HC.buildPlay(s, g.k); let w = [...'ljpqs']; for (const k of t.items) w = w.filter(x => HC.T.ITEMS[k].w.includes(x)); n++; if (w.length !== 1 || w[0] !== t.want || t.items.length !== 2) bad.push(`${g.k}:${s}:${t.items}:${w}`) } return { bad: bad.slice(0, 5), n } })
+await t('[推理] 卓の持ち物は2つ。1つは本音を指し、1つは本音と関係ない。並びは回で変わる（全客×80回のくじ）', async () => {
+  const r = await p.evaluate(() => { const bad = []; let n = 0, realFirst = 0; for (const g of HC.T.GUESTS) for (let s = 1; s <= 80; s++) { const t = HC.buildPlay(s, g.k); const hit = t.items.map(k => HC.T.ITEMS[k].w.includes(t.want)); n++; if (g.speech === 'hoh') { let w = [...'ljpqs']; for (const k of t.items) w = w.filter(x => HC.T.ITEMS[k].w.includes(x)); if (w.length !== 1 || w[0] !== t.want) bad.push('hoh:' + s + ':' + w); continue } if (t.items.length !== 2 || hit.filter(Boolean).length !== (g.speech === 'hoh' ? 2 : 1)) bad.push(`${g.k}:${s}:${t.items}:${t.want}`); if (hit[0]) realFirst++ } return { bad: bad.slice(0, 5), n, realFirst } })
+  expect(r.realFirst > r.n * 0.35 && r.realFirst < r.n * 0.65, '本物の持ち物がいつも同じ側 ' + r.realFirst + '/' + r.n)
   expect(!r.bad.length, JSON.stringify(r.bad))
   await fresh(5, 'bucho'); const s = await toTurnNoEv(p); expect(s.gestW && s.gestW.includes(s._want), JSON.stringify(s.gestW)); return { plays: r.n }
+})
+await t('[推理] しぐさは偶数の往復だけ出る。出ない往復も一行の場所は残り、人物と卓がずれない', async () => {
+  await fresh(11, 'bucho'); const seen = []
+  for (let i = 0; i < 4; i++) { const s = await toTurnNoEv(p); if (s.mode !== 'play') break; const c = await p.evaluate(() => { const e = document.querySelector('#clue'); return { vis: !e.hidden && getComputedStyle(e).visibility !== 'hidden', h: e.getBoundingClientRect().height, gest: HC.state().gestW } }); seen.push({ ex: s.ex, ...c }); await p.evaluate(() => HC.choose(HC.state().grades.indexOf('H'))) }
+  const bad = seen.filter(x => (x.ex % 2 === 0) !== x.vis || (x.ex % 2 === 0) !== !!x.gest || x.h < 10)
+  expect(seen.length >= 3 && !bad.length && new Set(seen.map(x => Math.round(x.h))).size === 1, JSON.stringify(seen)); return seen
 })
 await t('[推理] 本音は毎回くじ。同じ客でも回によって違う本音になる', async () => {
   const r = await p.evaluate(() => { const o = {}; for (const g of HC.T.GUESTS) { const s = new Set(); for (let i = 1; i <= 40; i++) s.add(HC.buildPlay(i, g.k).want); o[g.k] = s.size === g.wants.length ? s.size : 'NG' + s.size } return o })

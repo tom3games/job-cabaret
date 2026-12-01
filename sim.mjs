@@ -12,7 +12,11 @@ await ctx.addInitScript(() => { try { localStorage.setItem('jc_played', '1'); lo
 const p = await ctx.newPage(); p.on('pageerror', e => console.log('PAGEERROR', e.message)); await p.goto(`http://localhost:${PORT}/`); await p.waitForFunction(() => window.__hcReady)
 // 共通の部品（文字列で bot に渡す）
 const LIB = `
-  const guess = () => { let w = ['l','j','p','q','s']; for (const s of s_.itemsW) w = w.filter(x => s.includes(x)); if (w.length > 1 && s_.gestW) { const v = w.filter(x => s_.gestW.includes(x)); if (v.length) w = v } return w[0] }
+  // 持ち物の片方は関係ない物。2つの候補を合わせ、この持ち物になってから見たしぐさで絞る（しぐさは毎回本音を指す）
+  const guess = () => { const key = s_.items.join(); if (mem.ik !== key) { mem.ik = key; mem.gs = [] } if (s_.gestW && !mem.gs.includes(s_.gestW)) mem.gs.push(s_.gestW); let w = [...new Set(s_.itemsW.join(''))]; for (const gw of mem.gs) { const v = w.filter(x => gw.includes(x)); if (v.length) w = v } return w[0] }
+  const itemOnly = () => s_.itemsW[0][0]
+  // 覚えない人: 今の往復で見えている物だけ。しぐさが出ていない往復は持ち物2つのどちらかを当てずっぽう
+  const guessNow = () => { let w = [...new Set(s_.itemsW.join(''))]; if (s_.gestW) { const v = w.filter(x => s_.gestW.includes(x)); if (v.length) w = v } return w[(mem.r() * w.length) | 0] }
   const budget = s_.wallet === 'cards' ? 1500000 : s_.wallet === 'coupons' || s_.gag === 'cheap' || s_.gag === 'young' ? 150000 : 450000
   const next = HC.D.BOTTLE[s_.tier], canPay = next && s_.sales + next.yen <= budget && !s_.said
   const pickStyle = st => s_.styles.indexOf(st)
@@ -28,6 +32,12 @@ const BOTS = {
   read: { talk: `if (s_.young && !s_.checked && s_.styles.includes('i')) return HC.choose(s_.styles.indexOf('i')); if (s_.ready && canPay) return HC.offerBottle(); const i = pickStyle(guess()); HC.choose(i < 0 ? 0 : i)`, ev: true },
   // 事件を無視する（会話は読む）。売上は会話で取り返せるので、損は手取り（お詫び・クリーニング代・手当なし）に出る
   ignoreEv: { talk: `if (s_.young && !s_.checked && s_.styles.includes('i')) return HC.choose(s_.styles.indexOf('i')); if (s_.ready && canPay) return HC.offerBottle(); const i = pickStyle(guess()); HC.choose(i < 0 ? 0 : i)`, ev: false },
+  // しぐさを見ずに、最初の持ち物だけで決める（うっかりした人）
+  itemOnly: { talk: `if (s_.ready && canPay) return HC.offerBottle(); const i = pickStyle(itemOnly()); HC.choose(i < 0 ? 0 : i)`, ev: true },
+  // 人の速さで読む（1手4〜7秒。持ち物を押して読み、しぐさの行を読み、3択を読む時間）
+  human: { talk: `if (s_.young && !s_.checked && s_.styles.includes('i')) return HC.choose(s_.styles.indexOf('i')); if (s_.ready && canPay) return HC.offerBottle(); const i = pickStyle(guess()); HC.choose(i < 0 ? 0 : i)`, ev: true, delay: [4, 7], evDelay: [1.8, 3] },
+  // 人の速さで、しぐさを覚えない
+  forget: { talk: `if (s_.young && !s_.checked && s_.styles.includes('i')) return HC.choose(s_.styles.indexOf('i')); if (s_.ready && canPay) return HC.offerBottle(); const i = pickStyle(guessNow()); HC.choose(i < 0 ? 0 : i)`, ev: true, delay: [4, 7], evDelay: [1.8, 3] },
   // 時間切れ: 読むが、毎回押すのが遅い（6〜8秒）
   slow: { talk: `if (s_.ready && canPay) return HC.offerBottle(); const i = pickStyle(guess()); HC.choose(i < 0 ? 0 : i)`, ev: true, delay: [6, 8] },
   // 手がかりを見ずに、いつも同じ型（聞く／気遣う）。事件は決まった答えだけ分かる
@@ -57,7 +67,7 @@ for (const k of keys) {
       res.push(await p.evaluate(([LIB, bot, seed, k]) => {
         HC.dbg.pause(true); HC.start(seed * 7919, { skipIntro: true, guest: k })
         let rs = seed * 991 + 7; const mem = { r: () => { rs = (rs * 1664525 + 1013904223) >>> 0; return rs / 4294967296 } }
-        const talk = new Function('s_', 'mem', LIB + bot.talk), lib = new Function('s_', LIB + 'return { guess, evAnswer }')
+        const talk = new Function('s_', 'mem', LIB + bot.talk), lib = new Function('s_', 'mem', LIB + 'return { guess, evAnswer }')
         const [d0, d1] = bot.delay || [1.5, 3]
         let wait = 0, g = 0, lastK = '', t0 = HC.G.t, mashAt = 0
         while (g++ < 200000) {
@@ -68,11 +78,11 @@ for (const k of keys) {
           const key = s.mode + ':' + s.ex + ':' + s.kind + ':' + s.phase + ':' + s.bottles + ':' + s.strikes + ':' + s.warns + ':' + s.checked + ':' + (s.ev ? s.ev.k + s.ev.shown : '')
           if (s.mode === 'event') {
             if (!bot.ev || s.ev.state !== 'on') { lastK = key; continue }
-            if (key !== lastK) { lastK = key; wait = Math.round((s.ev.kind === 'mash' ? 0.6 : s.ev.kind === 'quick' ? 0.5 : d0 + mem.r() * (d1 - d0)) * 10) }
+            if (key !== lastK) { lastK = key; wait = Math.round((s.ev.kind === 'mash' ? 0.6 : s.ev.kind === 'quick' ? 0.5 : bot.evDelay ? bot.evDelay[0] + mem.r() * (bot.evDelay[1] - bot.evDelay[0]) : d0 + mem.r() * (d1 - d0)) * 10) }
             if (wait-- > 0) continue
             if (s.ev.kind === 'mash') { if (HC.G.t - mashAt >= 0.2) { HC.choose(0); mashAt = HC.G.t } continue }
             if (s.ev.kind === 'quick') { if (s.ev.shown) HC.choose(0); continue }
-            const L = lib(s), want = bot.want || L.guess(); HC.choose(s.ev.opts.indexOf(L.evAnswer(want))); continue
+            const L = lib(s, mem), want = bot.want || L.guess(); HC.choose(s.ev.opts.indexOf(L.evAnswer(want))); continue
           }
           if (s.mode !== 'play' || s.phase !== 'turn') { lastK = key; continue }
           if (key !== lastK) { lastK = key; wait = Math.round((d0 + mem.r() * (d1 - d0)) * 10) }
@@ -120,6 +130,8 @@ if (table && Object.values(table)[0]?.read) {
   console.log(`\nread: 1回の長さ 平均${Math.round(all.reduce((a, r) => a + r.secs, 0) / all.length)}秒（会話の往復 ${(all.reduce((a, r) => a + r.ex, 0) / all.length).toFixed(1)}）`)
   for (const [k, r] of Object.entries(table)) console.log(`  ${k.padEnd(8)} read: 平均${r.read.avg} 最低${r.read.min} 最高${r.read.max} 往復${r.read.ex} ${r.read.secs}秒 事件${r.read.ev} ${JSON.stringify(r.read.tally)}`)
 }
+console.log('\nランクの内訳（全客）')
+for (const n of bots) { const t = {}; for (const r of Object.values(table)) if (r[n]) for (const [k, v] of Object.entries(r[n].tally)) t[k] = (t[k] || 0) + v; console.log(`  ${n.padEnd(10)} ${JSON.stringify(t)}`) }
 console.log(fails.length ? '\nNG\n' + fails.join('\n') : '\nOK: どの客でも read が最も稼ぎ、事件を無視すると手取りが減り、同じ型・口調で選ぶと大きく負け、何もしないは売上0でクビ・遅いと手取りが減り、色恋連打は全回営業停止')
 await b.close(); srv.kill()
 process.exit(fails.length ? 1 : 0)
