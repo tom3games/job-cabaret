@@ -2,7 +2,7 @@
 // v3: 客の本音（聞く・笑い・褒め・気遣い・そっと）は毎回くじ。台詞は客同士で共通なので、当たりは卓の持ち物としぐさを読まないと分からない
 //     返事には制限時間（グラスの泡が消えるまで）。会話の途中にくじで事件が割り込む
 // 描画は Canvas 2D、時間は固定60Hz（performance.now で数える）
-import { drawPayslip, totals } from './payslip.js?v=29'
+import { drawPayslip, totals } from './payslip.js?v=30'
 window.__jsUp = true
 const D = window.HD, T = window.HT
 const t_ = (ja, en) => ({ ja, en })
@@ -25,7 +25,7 @@ export const NUM = {
 }
 
 // ---------- 画像
-const V = '?v=29'
+const V = '?v=30'
 const IMG = {}
 const ITEMS = ['medicine', 'phone', 'papers', 'fish', 'nose', 'duck', 'ticket', 'book', 'cross', 'earbuds', 'readers', 'watch', 'cufflinks', 'tie', 'kairo', 'megusuri', 'drink', 'cards', 'coupons', 'pass']
 // 最初の画面に要る物だけ待つ。コールの絵や事件の人物は準備完了のあと裏で読む
@@ -145,7 +145,7 @@ function present(node, kind, again) {
     say(tx(T.HOH.line[(t.ex + t.gest0) % T.HOH.line.length])); setClue(`${tx(T.HOH.tr)}「${tx(node.s)}」`, 'tr')
   } else {
     say(tx(node.s))
-    if (t.switchNow) { t.switchNow = false; setClue(tx(T.SWITCH), 'tip') }
+    if (t.switchNow) { t.switchNow = false; setClue(tx(t.g.sw || T.SWITCH), 'tip') }
     else if (kind === 'hello' && store.get('jc_tut_i') !== '1') { store.set('jc_tut_i', '1'); setClue(L().tut.items, 'tip') }
     else if (store.get('jc_tut') !== '1' && bottleReady(t)) { store.set('jc_tut', '1'); setClue(L().tut.bottle, 'tip') }
     else if (GAGTALK[t.gag]) { const d = GAGTALK[t.gag].deny[t.want]; setClue(tx(d[(t.gest0 + t.ex) % d.length])) }
@@ -166,7 +166,7 @@ function choose(i) {
   const hit = c.st === t.want
   setMood(t, hit ? NUM.HIT : NUM.MISS); t.sil = 0; hit ? t.hits++ : t.misses++
   G.log.push(`${t.g.k}:${t.kind}:${c.st}:${hit ? 'H' : 'M'}`)
-  const gt = GAGTALK[t.gag], cold = gt ? gt.miss : T.COLD[t.want]
+  const gt = GAGTALK[t.gag], cold = gt ? (gt.miss[t.want] || gt.miss) : T.COLD[t.want]
   react(t, hit ? c.r : cold[(t.misses + t.ex) % cold.length], hit ? 'h' : 'c', advance)
   return true
 }
@@ -222,7 +222,7 @@ function startEvent(e) {
   if (E.img) G.evVis = { img: E.img, at: G.t, out: null }
   if (E.who === 'none') { t.away = true; t.awayAt = G.t }
   Sfx('ev_' + e.k)
-  const line = tx(E.line).replace('{n}', honName(t))
+  const O = t.g.old && E.old, line = tx((O && O.line) || E.line).replace('{n}', honName(t))
   if (E.who === 'guest' && t.g.speech === 'hoh') { say(tx(T.HOH.line[2])); setClue(`${tx(T.HOH.tr)}「${line}」`, 'tr') }
   else { say(line, E.who === 'them' ? 'them' : ''); if (e.cue) setClue(tx(e.cue), 'tip'); else hideClue() }
   let lim
@@ -257,7 +257,7 @@ function evResolve(ok, k) {
   const ev = G.ev, t = G.tb, E = ev.E; ev.state = 'done'; G.clock = null
   // 選択肢ごとの結果（res）がある事件: セクハラ・LINE・アフター・値切り・元ホストの営業
   let res = E.res && E.res[k] ? { ...E.res[k] } : null
-  if (res && res.kuro && G.kuro >= 2) res = { ok: false, mood: -18, cost: 10000, costL: t_('黒服は他の卓で手一杯', 'Staff are busy elsewhere'), line: D.LINE.kuroBusy }
+  if (res && res.kuro && G.kuro >= 2) res = { ok: false, noFine: true, mood: -18, line: D.LINE.kuroBusy }
   if (res && res.kuro) G.kuro++
   if (res) ok = !!res.ok
   ev.ok = ok; setEvCards()
@@ -265,19 +265,19 @@ function evResolve(ok, k) {
   if (t.away) { t.away = false; t.enterAt = G.t }
   let line, cls = ''
   if (res) {
-    if (ok) G.evOk++; else { G.evFail = (G.evFail || 0) + 1; if (!res.raid) G.evCost += NUM.EV_FINE + (res.cost || 0) }
+    if (ok) G.evOk++; else { G.evFail = (G.evFail || 0) + 1; if (!res.raid && !res.noFine) G.evCost += NUM.EV_FINE + (res.cost || 0) }
     if (res.raid) G.evFail = G.evFail || 0
     setMood(t, res.mood || 0); line = res.line; if (res.who === 'them') cls = 'them'
     if (res.cost && ok) G.evCost += res.cost
     if (res.ban) { t.banned = true; G.banned = true }
   } else if (ok) {
-    G.evOk++; setMood(t, E.mood[0]); line = E.win.ja ? E.win : E.win[k]
+    G.evOk++; setMood(t, E.mood[0]); const W = (t.g.old && E.old && E.old.win) || E.win; line = W.ja ? W : W[k]
     if (E.tip) { G.tips += E.tip; Sfx('coins') }
     if (ev.k === 'photo') { Sfx('shutter'); G.flash = 1 }
   } else {
     // 時間切れ（res のある事件は無言のまま固まった扱い）
-    setMood(t, (E.mood || [0, -18])[1]); line = E.lose || t_('……聞いてる？', '...Are you listening?'); G.evFail = (G.evFail || 0) + 1
-    G.evCost += NUM.EV_FINE + (E.cost || 0)
+    setMood(t, (E.mood || [0, -18])[1]); line = (t.g.old && E.old && E.old.lose) || E.lose || t_('……聞いてる？', '...Are you listening?'); G.evFail = (G.evFail || 0) + 1
+    if (!E.noFine) G.evCost += NUM.EV_FINE + (E.cost || 0)
   }
   const s = tx(line)
   if (G.evVis) G.evVis.out = G.t + 0.2

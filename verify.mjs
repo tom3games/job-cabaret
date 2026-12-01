@@ -171,7 +171,7 @@ await t('[推理] 外すと冷めた一言が本音のヒントになり、当�
   await toTurnNoEv(p); const b = await p.evaluate(() => { const s = HC.state(), m = HC.G.tb.mood; HC.choose(s.grades.indexOf('H')); return { d: HC.G.tb.mood - m, face: HC.G.tb.reactFx.kind } })
   expect(b.d === 14 && b.face === 'h', JSON.stringify(b))
   await fresh(7, 'bucho', { want: 'p' }); await toTurnNoEv(p)
-  const c = await p.evaluate(() => { const s = HC.state(); HC.choose(s.grades.indexOf('M')); return { b: document.querySelector('#bubble').textContent, miss: HC.T.GAGTALK.boast.miss.map(c => c.ja) } })
+  const c = await p.evaluate(() => { const s = HC.state(); HC.choose(s.grades.indexOf('M')); return { b: document.querySelector('#bubble').textContent, miss: HC.T.GAGTALK.boast.miss.p.map(c => c.ja) } })
   expect(c.miss.includes(c.b), JSON.stringify(c))
 })
 await t('[推理] 部長・社長などは、しぐさの代わりに専用の一言で本音が出る（本音ごとの deny）', async () => {
@@ -193,7 +193,7 @@ await t('[持ち物] 客に合う物だけ出る（itemPool どおり。20代に
 await t('[途中で変わる] 新人サラリーマンと大学生は5往復目で本音が変わり、持ち物が入れ替わって合図が出る', async () => {
   for (const k of ['shin', 'gaku']) {
     await fresh(9, k); let before = null
-    for (let i = 0; i < 30; i++) { const s = await toTurnNoEv(p); if (s.mode !== 'play') break; if (s.ex === 4) before = s; if (s.ex >= 5) { expect(before && s._want !== before._want && s.items.join() !== before.items.join() && /酔って/.test(s.clue), JSON.stringify({ k, b: before && before._want, a: s._want, c: s.clue })); break } await p.evaluate(() => { const s = HC.state(); HC.choose(s.grades.indexOf('H')) }) }
+    for (let i = 0; i < 30; i++) { const s = await toTurnNoEv(p); if (s.mode !== 'play') break; if (s.ex === 4) before = s; if (s.ex >= 5) { expect(before && s._want !== before._want && s.items.join() !== before.items.join() && (k === 'gaku' ? /緊張がとけて/ : /酔って/).test(s.clue), JSON.stringify({ k, b: before && before._want, a: s._want, c: s.clue })); break } await p.evaluate(() => { const s = HC.state(); HC.choose(s.grades.indexOf('H')) }) }
   }
 })
 await t('[寡黙な職人] 「……」しか言わず、先輩の通訳が一言を出す。当たりは「ん！！」', async () => {
@@ -261,9 +261,9 @@ await t('[事件] しくじった事件はお詫び1万円ずつ、こぼしは�
 const evOne = async (guest, ev, key, o = {}) => { await fresh(o.seed || 2, guest, { want: 'l' }); await toTurnNoEv(p); return p.evaluate(([ev, key, pre]) => { if (pre) pre.split(',').forEach(() => { HC.G.kuro++ }); HC.forceEvent(ev); const m = HC.G.tb.mood, s = HC.state(); HC.choose(s.ev.opts.indexOf(key)); return { d: HC.G.tb.mood - m, mode: HC.state().mode, ok: HC.G.evOk, fail: HC.G.evFail || 0, kuro: HC.G.kuro, bub: document.querySelector('#bubble').textContent, cls: document.querySelector('#bubble').className, banned: HC.G.banned, ended: HC.G.ended, cards: [...document.querySelectorAll('#cards .card')].map(c => c.textContent) } }, [ev, key, o.pre || '']) }
 await t('[セクハラ] 手が伸びる: 我慢は最悪（店長が叱る）、かわしても続く、黒服を呼ぶと出禁で会計確定（黒服は1回消費）', async () => {
   const e = await evOne('sexh', 'touch', 'endure'), d = await evOne('sexh', 'touch', 'dodge'), c = await evOne('sexh', 'touch', 'call')
-  expect(e.d === -24 && e.ok === 0 && e.cls === 'them' && /我慢は接客じゃない/.test(e.bub), JSON.stringify(e))
-  expect(d.d === -12 && d.ok === 0 && d.kuro === 0, JSON.stringify(d))
-  expect(c.ok === 1 && c.banned && c.kuro === 1 && /出禁/.test(c.bub), JSON.stringify(c))
+  expect(e.d === -24 && e.ok === 0 && e.cls === 'them' && /我慢しなくていい/.test(e.bub), JSON.stringify(e))
+  expect(d.d === -8 && d.ok === 0 && d.kuro === 0, JSON.stringify(d))
+  expect(c.ok === 1 && c.banned && c.kuro === 1 && /お帰り/.test(c.bub), JSON.stringify(c))
   await run(p, 400); await toTurnNoEv(p); const s = await p.evaluate(() => HC.state()); expect(s.mode === 'end' && s.sales === 0 && s.rk === 'zero', JSON.stringify(s))
 })
 await t('[セクハラ] 出禁になっても、すでに売った分は会計が残る', async () => {
@@ -275,10 +275,27 @@ await t('[セクハラ] 出禁になっても、すでに売った分は会計�
 await t('[セクハラ] 下ネタ: かわすのが一番。黒服を呼ぶと減給で、我慢は最悪', async () => {
   const d = await evOne('sexh', 'dirty', 'dodge'), c = await evOne('sexh', 'dirty', 'call'), e = await evOne('sexh', 'dirty', 'endure')
   expect(d.d === 16 && d.ok === 1 && d.kuro === 0, JSON.stringify(d))
-  expect(c.d === -18 && c.ok === 0 && c.kuro === 1 && !c.banned, JSON.stringify(c))
-  expect(e.d === -22 && e.ok === 0 && /我慢は接客じゃない/.test(e.bub), JSON.stringify(e))
+  expect(c.d === -10 && c.ok === 0 && c.kuro === 1 && !c.banned, JSON.stringify(c))
+  expect(e.d === -22 && e.ok === 0 && /我慢しなくていい/.test(e.bub), JSON.stringify(e))
   await fresh(2, 'sexh', { want: 'l' }); await toTurnNoEv(p); await p.evaluate(() => { HC.forceEvent('dirty'); HC.choose(HC.state().ev.opts.indexOf('call')) }); await run(p, 200)
-  const r = await p.evaluate(() => { HC.result(); return HC.G.result.ded.map(d => d.label + d.yen) }); expect(r.includes('事件のしくじり20000'), JSON.stringify(r))
+  const r = await p.evaluate(() => { HC.result(); return HC.G.result.ded.map(d => d.label + d.yen) }); expect(!r.some(x => /事件のしくじり/.test(x)), JSON.stringify(r))
+})
+await t('[被害側] 触られた・下ネタ・LINE・アフターでは、キャストの給料から引かない（我慢・かわす・呼んだ後も）', async () => {
+  for (const [g, ev, key] of [['sexh', 'touch', 'endure'], ['sexh', 'touch', 'dodge'], ['sexh', 'dirty', 'endure'], ['sexh', 'dirty', 'call'], ['itai', 'line', 'give'], ['itai', 'after', 'go']]) {
+    await fresh(2, g, { want: 'l' }); await toTurnNoEv(p)
+    await p.evaluate(([ev, key]) => { HC.forceEvent(ev); HC.choose(HC.state().ev.opts.indexOf(key)) }, [ev, key]); await run(p, 200)
+    const r = await p.evaluate(() => { HC.result(); return HC.G.result.ded.map(d => d.label + d.yen) }); expect(!r.some(x => /事件のしくじり/.test(x)), g + ev + key + JSON.stringify(r))
+  }
+  await fresh(2, 'sexh', { want: 'l' }); await toTurnNoEv(p); await p.evaluate(() => { HC.G.kuro = 2; HC.forceEvent('touch'); HC.choose(HC.state().ev.opts.indexOf('call')) }); await run(p, 200)
+  const r2 = await p.evaluate(() => { HC.result(); return HC.G.result.ded.map(d => d.label + d.yen) }); expect(!r2.some(x => /事件のしくじり/.test(x)), JSON.stringify(r2))
+})
+await t('[事件] 源さんに先輩の乱入・チェキ・元カノは起きず、観光客に元カノは起きない', async () => {
+  const bad = await p.evaluate(() => { let n = 0; for (let s = 1; s <= 300; s++) { const a = HC.buildPlay(s, 'shoku').evQ.map(e => e.k), b = HC.buildPlay(s, 'tour').evQ.map(e => e.k); if (a.includes('senpai') || a.includes('photo') || a.includes('ex') || b.includes('ex')) n++ } return n })
+  expect(bad === 0, String(bad))
+})
+await t('[会話] 大学生の本音が変わる合図は「酔った」でなく「緊張がとけた」。部長・説教・セクハラには年配向けの事件の一言', async () => {
+  const r = await p.evaluate(() => { const g = HC.T.GUESTS.find(x => x.k === 'gaku'), sh = HC.T.GUESTS.find(x => x.k === 'shin'); return { g: g.sw && g.sw.ja, s: !!sh.sw, old: HC.T.GUESTS.filter(x => x.old).map(x => x.k), ex: HC.D.EVENTS.ex.old.line.ja } })
+  expect(/緊張/.test(r.g) && !r.s && r.old.join() === 'bucho,sekkyo,sexh' && !/元カノ/.test(r.ex), JSON.stringify(r))
 })
 await t('[セクハラ] 黒服は一晩2回まで。3回目は他の卓で手一杯でしくじり', async () => {
   const a = await evOne('sexh', 'dirty', 'call', { pre: 'x,x' })
@@ -402,7 +419,7 @@ await t('会話の英語（全客・全話題・一言・3択・反応・冷め�
     T.HELLO.forEach(s => step(s, 'hello')); T.TOPICS.flat().forEach(s => step(s, 'topic')); T.CLOSE.forEach(s => step(s, 'close'))
     for (const w in T.COLD) T.COLD[w].forEach(c => chk(c, 44, 'cold'))
     for (const g of T.GUESTS) { if (g.hello) step(g.hello, g.k + ' hello'); (g.topics || []).flat().forEach(s => step(s, g.k + ' topic')); for (const k in g.lines) [].concat(g.lines[k]).forEach(c => chk(c, 44, g.k + ' ' + k)) }
-    for (const k in T.GAGTALK) { T.GAGTALK[k].miss.forEach(c => chk(c, 44, k + ' miss')); for (const w in T.GAGTALK[k].deny) T.GAGTALK[k].deny[w].forEach(c => chk(c, 56, k + ' deny')) }
+    for (const k in T.GAGTALK) { for (const w in T.GAGTALK[k].miss) T.GAGTALK[k].miss[w].forEach(c => chk(c, 44, k + ' miss')); for (const w in T.GAGTALK[k].deny) T.GAGTALK[k].deny[w].forEach(c => chk(c, 56, k + ' deny')) }
     return { n, bad: bad.slice(0, 8), long: long.slice(0, 8) }
   })
   expect(!r.bad.length && !r.long.length, JSON.stringify(r)); return r.n + '件'

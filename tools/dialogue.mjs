@@ -65,7 +65,7 @@ for (const g of T.GUESTS) {
   }
   for (const k of (g.itemPool || [])) if (!T.ITEMS[k]) errs.push(`${g.k}: itemPool に無い物 ${k}`)
   if (g.gag && g.gag !== 'young' && !T.GAGTALK[g.gag]) errs.push(`${g.k}: GAGTALK に ${g.gag} が無い`)
-  if (g.gag && T.GAGTALK[g.gag]) { for (const m of T.GAGTALK[g.gag].miss) if (len(m.ja) > 22) errs.push(`${g.k}: 外した一言が長い「${m.ja}」`) }
+  if (g.gag && T.GAGTALK[g.gag]) { for (const w2 of T.WANTS) { const ms = T.GAGTALK[g.gag].miss[w2]; if (!ms || ms.length < 3) errs.push(`${g.k}: 本音${w2}の外した一言が3つ未満`) } for (const m of Object.values(T.GAGTALK[g.gag].miss).flat()) if (len(m.ja) > 22) errs.push(`${g.k}: 外した一言が長い「${m.ja}」`) }
   for (const e of g.evs || []) if (!D.EVENTS[e] || !D.EVENTS[e].only) errs.push(`${g.k}: 事件 ${e} が only でない`)
   for (const [lk, lv] of Object.entries(g.lines || {})) for (const x of [].concat(lv)) if (len(x.ja) > 24) errs.push(`${g.k}: 台詞 ${lk} が長い ${len(x.ja)}字「${x.ja}」`)
 }
