@@ -148,7 +148,7 @@ window.HD = (() => {
   const UI = {
     ja: {
       series: '1日だけ職場体験 #6', title: '一晩だけキャバ嬢', sub: '1人の客に、いくら使わせる？', start: '出勤する', howto: '遊び方', close: '閉じる', load: 'グラスを磨いています', privacy: 'プライバシーについて',
-      how: ['今夜は客1人に付きっきり。帰るまでにいくら使ってもらえるか', '客の持ち物としぐさを見て、本音を当てる。聞いてほしい・笑いたい・褒めてほしい・気遣ってほしい・そっとしてほしい', '卓の物は押すと読める。1つは本音と関係ない物。時々見せるしぐさで見分ける', 'グラスの泡が消える前に返す。黙ると冷める', '手が伸びてくる、LINEを迫られる。我慢はしない。かわすか、黒服を呼ぶ。黒服は一晩2回まで', '身を乗り出したらドリンク。安い順に1つずつ。早すぎと財布超えは帰る', '「入れてくれたらアフター」の交換条件と、恋愛感情につけ込む営業は、店ごと止まる'],
+      how: ['今夜は客1人に付きっきり。帰るまでにいくら使ってもらえるか', '客の持ち物としぐさを見て、本音を当てる。聞いてほしい・笑いたい・褒めてほしい・気遣ってほしい・そっとしてほしい', '卓の物は押すと読める。1つは本音と関係ない物。時々見せるしぐさで見分ける。物は夜の途中で入れ替わり、しぐさもたまにごまかす。本音自体も変わる', 'グラスの泡が消える前に返す。黙ると冷める', '手が伸びてくる、LINEを迫られる。我慢はしない。かわすか、黒服を呼ぶ。黒服は一晩2回まで', '身を乗り出したらドリンク。安い順に1つずつ。早すぎと財布超えは帰る', '「入れてくれたらアフター」の交換条件と、恋愛感情につけ込む営業は、店ごと止まる'],
       legal: 'このゲームは風刺です。実在の店や人物とは関係ありません。お酒は20歳になってから。',
       boss: '店長', naikin: '黒服',
       intro: ['体験の新人ね。今夜は1人だけ付いて', '持ち物としぐさで本音を当てて', 'グラスの泡が消える前に返すこと', '楽しませてからドリンク。安いのから順に', '嫌なことは我慢しない。かわすか黒服を呼んで'], next: 'つぎへ', skip: 'とばす',
@@ -166,7 +166,7 @@ window.HD = (() => {
     },
     en: {
       series: 'ONE-DAY JOB #6', title: 'HOSTESS FOR A NIGHT', sub: 'One guest. How much will he spend?', start: 'Clock in', howto: 'How to play', close: 'Close', load: 'Polishing the glasses', privacy: 'Privacy',
-      how: ['You attend one guest all night. How much will he spend before leaving?', 'Read his things and gestures to guess what he wants: to vent, to laugh, praise, care, or quiet', 'Tap items on the table to read them. One has nothing to do with what he wants. Tell them apart by the gestures he shows now and then', 'Answer before the foam in his glass is gone. Silence cools him off', 'Wandering hands, LINE demands: do not put up with it. Dodge it, or call the staff (twice a night)', 'When he leans in, offer the next item, cheapest first. Too early or over budget and he leaves', '"Order and I will go out with you" deals and playing on his feelings shut the whole club down'],
+      how: ['You attend one guest all night. How much will he spend before leaving?', 'Read his things and gestures to guess what he wants: to vent, to laugh, praise, care, or quiet', 'Tap items on the table to read them. One has nothing to do with what he wants. Tell them apart by the gestures he shows now and then. Items get swapped during the night, gestures sometimes mislead, and even what he wants can change', 'Answer before the foam in his glass is gone. Silence cools him off', 'Wandering hands, LINE demands: do not put up with it. Dodge it, or call the staff (twice a night)', 'When he leans in, offer the next item, cheapest first. Too early or over budget and he leaves', '"Order and I will go out with you" deals and playing on his feelings shut the whole club down'],
       legal: 'This game is satire. No relation to real clubs or people. Drink only when of legal age.',
       boss: 'Manager', naikin: 'Floor staff',
       intro: ['A temp? You get one guest tonight', 'Read his things and gestures. Guess what he wants', 'Answer before the foam is gone', 'Fun first, then drinks. Cheapest first', 'Do not put up with bad behavior. Dodge, or call the staff'], next: 'Next', skip: 'Skip',

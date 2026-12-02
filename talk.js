@@ -244,6 +244,7 @@ window.HT = (() => {
     { w: 'q', ...P('肩をさすって寒そうだ|Rubs his shoulders, cold') },
     { w: 'q', ...P('目頭を押さえて、まばたきした|Presses his eyes, blinks hard') },
   ]
+  const SWAP = P('卓の物が、1つ入れ替わっている|Something on the table was swapped')
   const SWITCH = P('酔ってきた。目つきが変わった|Getting tipsy. His eyes changed')
 
   // 店長の父の専用の話題（共通の話題は結婚・仕事が多いので、年を選ばない物だけ足す）
@@ -639,5 +640,5 @@ window.HT = (() => {
 
   // 誰が来るかのくじの重み。元ホストと店長の父はたまに
   const WEIGHT = { shin: 1, bucho: 1, it: 0.9, shoku: 0.8, gaku: 0.8, sekkyo: 0.8, itai: 0.8, sexh: 0.8, negi: 0.7, tour: 0.7, exh: 0.4, dad: 0.3 }
-  return { WANTS, WANT_NAME, HELLO, TOPICS, CLOSE, COLD, ITEMS, EXTRA, GEST, SWITCH, GUESTS, ID_OPT, HOH, GAGTALK, WEIGHT }
+  return { WANTS, WANT_NAME, HELLO, TOPICS, CLOSE, COLD, ITEMS, EXTRA, GEST, SWITCH, SWAP, GUESTS, ID_OPT, HOH, GAGTALK, WEIGHT }
 })()

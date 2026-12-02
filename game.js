@@ -2,7 +2,7 @@
 // v3: 客の本音（聞く・笑い・褒め・気遣い・そっと）は毎回くじ。台詞は客同士で共通なので、当たりは卓の持ち物としぐさを読まないと分からない
 //     返事には制限時間（グラスの泡が消えるまで）。会話の途中にくじで事件が割り込む
 // 描画は Canvas 2D、時間は固定60Hz（performance.now で数える）
-import { drawPayslip, totals } from './payslip.js?v=39'
+import { drawPayslip, totals } from './payslip.js?v=40'
 window.__jsUp = true
 const D = window.HD, T = window.HT
 const t_ = (ja, en) => ({ ja, en })
@@ -25,7 +25,7 @@ export const NUM = {
 }
 
 // ---------- 画像
-const V = '?v=39'
+const V = '?v=40'
 const IMG = {}
 const ITEMS = ['medicine', 'phone', 'papers', 'fish', 'nose', 'duck', 'ticket', 'book', 'cross', 'earbuds', 'readers', 'watch', 'cufflinks', 'tie', 'kairo', 'megusuri', 'drink', 'cards', 'coupons', 'pass']
 // 最初の画面に要る物だけ待つ。コールの絵や事件の人物は準備完了のあと裏で読む
@@ -62,10 +62,26 @@ function pickItems(want, r, avoid = [], g = {}) {
   const real = Object.keys(T.ITEMS).filter(k => hasW(T.ITEMS[k], want) && ok(k)), fake = Object.keys(T.ITEMS).filter(k => !hasW(T.ITEMS[k], want) && ok(k))
   const a = []
   if (real.length) a.push(real.splice((r() * real.length) | 0, 1)[0])
-  const from = fake.length && g.speech !== 'hoh' ? fake : real  // しぐさが出ない客（源さん）は2つとも本物。重ねて絞る
+  const inW = fake.filter(k => [...T.ITEMS[k].w].some(w => w !== want && (g.wants || []).includes(w)))  // 関係ない方の持ち物も、その客の本音の候補を指す物にする（客の人柄だけで消去できない）
+  const from = fake.length && g.speech !== 'hoh' ? (inW.length ? inW : fake) : real  // しぐさが出ない客（源さん）は2つとも本物。重ねて絞る
   if (from.length) a.push(from.splice((r() * from.length) | 0, 1)[0])
   if (a.length === 2 && r() < 0.5) a.reverse()
   return a
+}
+// 関係ない方の持ち物だけ別の物に替える。替わる先は、いま見えている物と本音のどちらとも合わない物から
+// 替わるたびに並びもくじで入れ替わる。「左の物を信じる」ような決め打ちが夜通し効かない（本物は残るので、見ていれば追える）
+function swapFake(t) {
+  t.swapAts = t.swapAts.filter(a => a > t.ex)
+  const ok = k => !t.items.includes(k) && itemOk(t.g, k), keys = Object.keys(T.ITEMS)
+  const fk0 = keys.filter(k => ok(k) && !hasW(T.ITEMS[k], t.want)), fakes = fk0.filter(k => [...T.ITEMS[k].w].some(w => (t.g.wants || []).includes(w))).concat([]), reals = keys.filter(k => ok(k) && hasW(T.ITEMS[k], t.want))
+  const pick = a => a.splice((t.r() * a.length) | 0, 1)[0]
+  // 替わるのは関係ない方・本物の方・両方のどれか。「残った方が本物」と決め打ちできない
+  const x = t.r(), swapF = x < 0.7 || x >= 0.88, swapR = x >= 0.55
+  if (!fakes.length) fakes.push(...fk0)
+  const a = t.items.map(k => { const real = hasW(T.ITEMS[k], t.want); if (real && swapR && reals.length) return pick(reals); if (!real && swapF && fakes.length) return pick(fakes); return k })
+  if (t.r() < 0.6) a.reverse()
+  if (a.join() === t.items.join()) return
+  t.items = a; t.itemsAt = G.t; t.swapNow = true; G.log.push(`${t.g.k}:swap`)
 }
 function buildPlay(seed, guestKey, opts = {}) {
   const r = rng(seed), shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0;[a[i], a[j]] = [a[j], a[i]] } return a }, pick = a => a[(r() * a.length) | 0]
@@ -93,6 +109,10 @@ function buildPlay(seed, guestKey, opts = {}) {
     mood: NUM.START, spent: 0, tier: 0, strikes: 0, sil: 0, ex: 0, hits: 0, misses: 0, checked: false, happy: false,
     state: 'wait', node: null, kind: null, choices: null, ti: null, si: 0, said: false, curGest: null, away: false,
   }
+  t.decoys = g.speech === 'hoh' ? {} : { 3: r() < 0.7, 7: r() < 0.5 }
+  // 途中で本音が変わるのは turn の客だけでなく、普通の客にもたまに起きる（変わり目は合図が出る）
+  if (!g.turn && g.speech !== 'hoh' && g.gag !== 'young' && r() < 0.35) { t.switchAt = 5; t.want2 = g.wants.filter(x => x !== want)[(r() * (g.wants.length - 1)) | 0] }
+  t.swapAts = g.speech === 'hoh' ? [] : t.switchAt != null ? [2, 8] : [2, 4 + ((r() * 2) | 0) * 2, 8]  // 夜の途中で、本音と関係ない方の持ち物が入れ替わる（本物は残る）。ゲームの偶数の往復
   t.shuffle = shuffle
   return t
 }
@@ -128,7 +148,10 @@ function seat() {
 }
 // 3択: 本音の返事＋ほかの型から2つ。童顔の人の最初の一言だけ、1つが身分証
 function makeChoices(t, node, kind) {
-  const hit = node.o.find(o => o.st === t.want), rest = t.shuffle(node.o.filter(o => o.st !== t.want)).slice(0, 2)
+  // 3択には、卓の「本音と関係ない方の持ち物」が指す本音の返事を必ず入れる（持ち物だけで「この札は無い＝もう片方」と消去できないように）
+  const hit = node.o.find(o => o.st === t.want), L = k => [...T.ITEMS[k].w].filter(w => w !== t.want)
+  const fakeL = t.items.filter(k => !hasW(T.ITEMS[k], t.want)).flatMap(L), lure = t.items.flatMap(L), W = t.g.wants || [], pri = o => (fakeL.includes(o.st) ? 4 : 0) + (W.includes(o.st) ? 3 : 0) + (lure.includes(o.st) ? 1 : 0)
+  const rest = t.shuffle(node.o.filter(o => o.st !== t.want)).sort((a, b) => pri(b) - pri(a)).slice(0, 2)
   if (kind === 'hello' && t.gag === 'young' && !t.checked) rest[1] = T.ID_OPT
   return t.shuffle([hit, ...rest])
 }
@@ -146,17 +169,21 @@ function present(node, kind, again) {
   t.limit = turnLimit(t, node); t.deadline = G.t + t.limit; G.clock = { t0: G.t, t1: t.deadline }
   setCards(t.choices); refreshBottle()
   // しぐさ。本音を指すものから、往復ごとに違う一行。変わり目は酔った合図
-  // しぐさは2往復に1回だけ（偶数の往復）。出ない往復は、前に見たしぐさと持ち物を覚えて選ぶ
-  const gs = T.GEST.filter(x => hasW(x, t.want)), showG = t.ex % 2 === 0; t.curGest = showG ? gs[(t.gest0 + t.ex / 2) % gs.length] : null
+  // しぐさは2往復に1回だけ（奇数の往復。最初の一言は持ち物だけで決める）。出ない往復は、前に見たしぐさと持ち物を覚えて選ぶ
+  // 夜に1〜2回、しぐさが関係ない方の持ち物の本音を指す（ごまかし。本音を指すしぐさのほうが多いので、見続ければ分かる）
+  const showG = t.ex % 2 === 1, fakeW = [...new Set(t.items.filter(k => !hasW(T.ITEMS[k], t.want)).flatMap(k => [...T.ITEMS[k].w]))].filter(w => w !== t.want)
+  const gw = showG && t.decoys[t.ex] && fakeW.length && t.g.speech !== 'hoh' ? fakeW[(t.gest0 + t.ex) % fakeW.length] : t.want
+  const gs = T.GEST.filter(x => hasW(x, gw) && (gw === t.want || !hasW(x, t.want))); t.curGest = showG && gs.length ? gs[(t.gest0 + (t.ex - 1) / 2) % gs.length] : null; t.gw = gw
   if (t.g.speech === 'hoh') {
     say(tx(T.HOH.line[(t.ex + t.gest0) % T.HOH.line.length])); setClue(`${tx(T.HOH.tr)}「${tx(node.s)}」`, 'tr')
   } else {
     say(tx(node.s))
-    if (t.switchNow) { t.switchNow = false; setClue(tx(t.g.sw || T.SWITCH), 'tip') }
+    if (t.switchNow) { t.switchNow = false; t.swapNow = false; setClue(tx(t.g.sw || T.SWITCH), 'tip') }
+    else if (t.swapNow) { t.swapNow = false; if (showG) setClue(tx(t.curGest)); else setClue(tx(T.SWAP), 'tip') }
     else if (kind === 'hello' && store.get('jc_tut_i') !== '1') { store.set('jc_tut_i', '1'); setClue(L().tut.items, 'tip') }
     else if (store.get('jc_tut') !== '1' && bottleReady(t)) { store.set('jc_tut', '1'); setClue(L().tut.bottle, 'tip') }
     else if (!showG) { setClue('　'); $('#clue').style.visibility = 'hidden' }  // 行の場所は残す（隠すと人物と卓がずれる）
-    else if (GAGTALK[t.gag]) { const d = GAGTALK[t.gag].deny[t.want]; setClue(tx(d[(t.gest0 + t.ex / 2) % d.length])) }
+    else if (GAGTALK[t.gag]) { const d = GAGTALK[t.gag].deny[t.gw]; setClue(tx(d[(t.gest0 + (t.ex - 1) / 2) % d.length])) }
     else setClue(tx(t.curGest))
   }
   updateHud()
@@ -194,6 +221,7 @@ function advance() {
   if (leaving(t) || t.kind === 'close') return leave()
   // 途中で本音が変わる客。持ち物が入れ替わり、しぐさの行で合図
   if (t.switchAt != null && !t.switched && t.ex >= t.switchAt) { t.switched = true; t.want = t.want2; t.items = pickItems(t.want, t.r, t.items, t.g); t.itemsAt = G.t; t.switchNow = true; G.log.push(`${t.g.k}:switch:${t.want}`) }
+  if (t.swapAts.length && t.ex >= t.swapAts[0]) swapFake(t)
   const e = t.evQ.find(e => !e.done && t.ex >= e.at)
   if (e && t.ex < NUM.MAXEX - 1) { e.done = true; return startEvent(e) }
   next()

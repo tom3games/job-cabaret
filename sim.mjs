@@ -5,7 +5,7 @@ import './mute-auto.mjs'  // テスト中は絶対に音を出さない（playwr
 import { chromium } from 'playwright'
 import { MUTE_LAUNCH, muteContext } from './mute.mjs'
 import { spawn } from 'node:child_process'
-const N = +(process.argv[2] || 12), PORT = 5983, ONLY = process.env.ONLYBOTS?.split(','), GUESTS = process.env.GUESTS?.split(',')
+const N = +(process.argv[2] || 12), PORT = +(process.env.SPORT || 5983), ONLY = process.env.ONLYBOTS?.split(','), GUESTS = process.env.GUESTS?.split(',')
 const srv = spawn(process.execPath, ['server.mjs'], { cwd: import.meta.dirname, env: { ...process.env, PORT: String(PORT) } }); await new Promise(r => setTimeout(r, 400))
 const b = await chromium.launch(MUTE_LAUNCH), ctx = await b.newContext({ locale: 'ja-JP', viewport: { width: 390, height: 844 } }); await muteContext(ctx)
 await ctx.addInitScript(() => { try { localStorage.setItem('jc_played', '1'); localStorage.setItem('jc_tut_i', '1'); localStorage.setItem('jc_tut', '1') } catch (e) {} })
@@ -13,7 +13,10 @@ const p = await ctx.newPage(); p.on('pageerror', e => console.log('PAGEERROR', e
 // 共通の部品（文字列で bot に渡す）
 const LIB = `
   // 持ち物の片方は関係ない物。2つの候補を合わせ、この持ち物になってから見たしぐさで絞る（しぐさは毎回本音を指す）
-  const guess = () => { const key = s_.items.join(); if (mem.ik !== key) { mem.ik = key; mem.gs = [] } if (s_.gestW && !mem.gs.includes(s_.gestW)) mem.gs.push(s_.gestW); let w = [...new Set(s_.itemsW.join(''))]; for (const gw of mem.gs) { const v = w.filter(x => gw.includes(x)); if (v.length) w = v } return w[0] }
+  const guess = () => { const key = s_.items.join(); if (mem.ik !== key) { if (!mem.ik || !key.split(',').some(k => mem.ik.split(',').includes(k))) mem.gv = {}; mem.ik = key } mem.gv = mem.gv || {}
+    if (s_.gestW) mem.gv[s_.ex] = s_.gestW
+    const w = [...new Set(s_.itemsW.join(''))], v = w.map(x => Object.values(mem.gv).filter(g => g.includes(x)).length), m = Math.max(...v), top = w.filter((x, i) => v[i] === m)
+    mem.pick = mem.pick || {}; const pk = key + ':' + Object.keys(mem.gv).length; if (!(pk in mem.pick)) mem.pick[pk] = top[(mem.r() * top.length) | 0]; return top.includes(mem.pick[pk]) ? mem.pick[pk] : top[0] }
   const itemOnly = () => s_.itemsW[0][0]
   // 覚えない人: 今の往復で見えている物だけ。しぐさが出ていない往復は持ち物2つのどちらかを当てずっぽう
   const guessNow = () => { let w = [...new Set(s_.itemsW.join(''))]; if (s_.gestW) { const v = w.filter(x => s_.gestW.includes(x)); if (v.length) w = v } return w[(mem.r() * w.length) | 0] }
@@ -130,7 +133,10 @@ if (table && Object.values(table)[0]?.read) {
   console.log(`\nread: 1回の長さ 平均${Math.round(all.reduce((a, r) => a + r.secs, 0) / all.length)}秒（会話の往復 ${(all.reduce((a, r) => a + r.ex, 0) / all.length).toFixed(1)}）`)
   for (const [k, r] of Object.entries(table)) console.log(`  ${k.padEnd(8)} read: 平均${r.read.avg} 最低${r.read.min} 最高${r.read.max} 往復${r.read.ex} ${r.read.secs}秒 事件${r.read.ev} ${JSON.stringify(r.read.tally)}`)
 }
+console.log('\n客ごとの伝説（回数）: ' + bots.join(' / '))
+for (const [k, r] of Object.entries(table)) console.log('  ' + k.padEnd(8) + bots.map(n => String(r[n]?.tally.legend || 0).padStart(4)).join(''))
 console.log('\nランクの内訳（全客）')
+for (const n of bots) { let L = 0, A = 0; for (const r of Object.values(table)) if (r[n]) { L += r[n].tally.legend || 0; A += N } console.log(`  伝説の割合 ${n.padEnd(10)} ${Math.round(L / A * 100)}% (${L}/${A})`) }
 for (const n of bots) { const t = {}; for (const r of Object.values(table)) if (r[n]) for (const [k, v] of Object.entries(r[n].tally)) t[k] = (t[k] || 0) + v; console.log(`  ${n.padEnd(10)} ${JSON.stringify(t)}`) }
 console.log(fails.length ? '\nNG\n' + fails.join('\n') : '\nOK: どの客でも read が最も稼ぎ、事件を無視すると手取りが減り、同じ型・口調で選ぶと大きく負け、何もしないは売上0でクビ・遅いと手取りが減り、色恋連打は全回営業停止')
 await b.close(); srv.kill()

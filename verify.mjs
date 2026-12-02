@@ -156,13 +156,31 @@ await t('[推理] 卓の持ち物は2つ。1つは本音を指し、1つは本�
   const r = await p.evaluate(() => { const bad = []; let n = 0, realFirst = 0; for (const g of HC.T.GUESTS) for (let s = 1; s <= 80; s++) { const t = HC.buildPlay(s, g.k); const hit = t.items.map(k => HC.T.ITEMS[k].w.includes(t.want)); n++; if (g.speech === 'hoh') { let w = [...'ljpqs']; for (const k of t.items) w = w.filter(x => HC.T.ITEMS[k].w.includes(x)); if (w.length !== 1 || w[0] !== t.want) bad.push('hoh:' + s + ':' + w); continue } if (t.items.length !== 2 || hit.filter(Boolean).length !== (g.speech === 'hoh' ? 2 : 1)) bad.push(`${g.k}:${s}:${t.items}:${t.want}`); if (hit[0]) realFirst++ } return { bad: bad.slice(0, 5), n, realFirst } })
   expect(r.realFirst > r.n * 0.35 && r.realFirst < r.n * 0.65, '本物の持ち物がいつも同じ側 ' + r.realFirst + '/' + r.n)
   expect(!r.bad.length, JSON.stringify(r.bad))
-  await fresh(5, 'bucho'); const s = await toTurnNoEv(p); expect(s.gestW && s.gestW.includes(s._want), JSON.stringify(s.gestW)); return { plays: r.n }
+  await fresh(5, 'bucho'); let s = await toTurnNoEv(p); expect(!s.gestW, '最初の一言にしぐさが出ている'); await p.evaluate(() => HC.choose(HC.state().grades.indexOf('H'))); s = await toTurnNoEv(p); expect(s.gestW && s.gestW.includes(s._want), JSON.stringify(s.gestW)); return { plays: r.n }
 })
-await t('[推理] しぐさは偶数の往復だけ出る。出ない往復も一行の場所は残り、人物と卓がずれない', async () => {
+await t('[推理] しぐさは奇数の往復だけ出る（最初の一言は持ち物だけ）。出ない往復も一行の場所は残り、人物と卓がずれない', async () => {
   await fresh(11, 'bucho'); const seen = []
   for (let i = 0; i < 4; i++) { const s = await toTurnNoEv(p); if (s.mode !== 'play') break; const c = await p.evaluate(() => { const e = document.querySelector('#clue'); return { vis: !e.hidden && getComputedStyle(e).visibility !== 'hidden', h: e.getBoundingClientRect().height, gest: HC.state().gestW } }); seen.push({ ex: s.ex, ...c }); await p.evaluate(() => HC.choose(HC.state().grades.indexOf('H'))) }
-  const bad = seen.filter(x => (x.ex % 2 === 0) !== x.vis || (x.ex % 2 === 0) !== !!x.gest || x.h < 10)
+  const bad = seen.filter(x => (x.ex % 2 === 1) !== !!x.gest || (x.ex % 2 === 1 && !x.vis) || x.h < 10)
   expect(seen.length >= 3 && !bad.length && new Set(seen.map(x => Math.round(x.h))).size === 1, JSON.stringify(seen)); return seen
+})
+await t('[推理] 夜の途中で卓の物が入れ替わる。本物は毎回1つ以上ある・並びが変わる・3択に関係ない方の持ち物の本音が入る', async () => {
+  let swaps = 0, flips = 0, nTurn = 0; const bad = []
+  for (const [seed, g] of [[21, 'bucho'], [22, 'itai'], [23, 'tour'], [24, 'sekkyo']]) {
+    await fresh(seed, g); let prev = null
+    for (let i = 0; i < 11; i++) {
+      const s = await toTurnNoEv(p); if (s.mode !== 'play') break
+      const c = await p.evaluate(() => { const s = HC.state(); return { items: s.items, w: s.itemsW, st: s.styles, want: s._want } }); nTurn++
+      const real = c.w.filter(w => w.includes(c.want)).length
+      if (!c.items.length || c.items.length !== new Set(c.items).size || real < 1 || real === c.w.length) bad.push(g + i + ':本物と関係ない物が1つずつでない ' + JSON.stringify(c))
+      const fake = c.w.filter(w => !w.includes(c.want)).flatMap(w => [...w])
+      if (fake.length && !fake.some(x => c.st.includes(x))) bad.push(g + i + ':3択に関係ない方の持ち物の本音が無い ' + JSON.stringify(c))
+      if (prev && prev.join() !== c.items.join()) { swaps++; if (prev[0] === c.items[1] || prev[1] === c.items[0]) flips++ }
+      prev = c.items
+      await p.evaluate(() => HC.choose(HC.state().grades.indexOf('H')))
+    }
+  }
+  expect(!bad.length, bad.slice(0, 3).join(' / ')); expect(swaps >= 6 && flips >= 1, `入れ替わりが少ない ${swaps}/${flips}`); return { turns: nTurn, swaps, flips }
 })
 await t('[推理] 本音は毎回くじ。同じ客でも回によって違う本音になる', async () => {
   const r = await p.evaluate(() => { const o = {}; for (const g of HC.T.GUESTS) { const s = new Set(); for (let i = 1; i <= 40; i++) s.add(HC.buildPlay(i, g.k).want); o[g.k] = s.size === g.wants.length ? s.size : 'NG' + s.size } return o })
@@ -186,7 +204,7 @@ await t('[推理] 外すと冷めた一言が本音のヒントになり、当�
   expect(c.miss.includes(c.b), JSON.stringify(c))
 })
 await t('[推理] 部長・社長などは、しぐさの代わりに専用の一言で本音が出る（本音ごとの deny）', async () => {
-  await fresh(3, 'it', { want: 'j' }); const s = await toTurnNoEv(p); const dn = await p.evaluate(() => HC.T.GAGTALK.mount.deny.j.map(c => c.ja)); expect(dn.includes(s.clue), JSON.stringify([s.clue, dn]))
+  await fresh(3, 'it', { want: 'j' }); await toTurnNoEv(p); await p.evaluate(() => HC.choose(HC.state().grades.indexOf('H'))); const s = await toTurnNoEv(p); const dn = await p.evaluate(() => HC.T.GAGTALK.mount.deny.j.map(c => c.ja)); expect(dn.includes(s.clue), JSON.stringify([s.clue, dn]))
 })
 await t('[推理] 卓の物を押すと説明が出る', async () => {
   await fresh(2, 'bucho'); await toTurnNoEv(p)
