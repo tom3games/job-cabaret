@@ -2,15 +2,20 @@
 // v3: 客の本音（聞く・笑い・褒め・気遣い・そっと）は毎回くじ。台詞は客同士で共通なので、当たりは卓の持ち物としぐさを読まないと分からない
 //     返事には制限時間（グラスの泡が消えるまで）。会話の途中にくじで事件が割り込む
 // 描画は Canvas 2D、時間は固定60Hz（performance.now で数える）
-import { drawPayslip, totals } from './payslip.js?v=40'
+import { drawPayslip, totals } from './payslip.js?v=41'
 window.__jsUp = true
 const D = window.HD, T = window.HT
 const t_ = (ja, en) => ({ ja, en })
 const $ = s => document.querySelector(s)
 const store = { get(k) { try { return localStorage.getItem(k) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch (e) {} } }
-let lang = store.get('jc_lang') || ((navigator.language || 'ja').startsWith('ja') ? 'ja' : 'en')
+// 言語: ?lang=ko などで固定して開ける（韓国語のリンクを人に渡す用）。無ければ保存値、無ければ端末の言語
+const LANGS = ['ja', 'en', 'ko'], LANG_LABEL = { ja: 'JA', en: 'EN', ko: '한국' }
+const qLang = (new URLSearchParams(location.search).get('lang') || '').slice(0, 2)
+let lang = LANGS.includes(qLang) ? qLang : (LANGS.includes(store.get('jc_lang')) ? store.get('jc_lang') : (n => n.startsWith('ja') ? 'ja' : n.startsWith('ko') ? 'ko' : 'en')(navigator.language || 'ja'))
 const L = () => D.UI[lang]
-const tx = o => (o ? (o[lang] ?? o.ja) : '')
+// 韓国語は ko.js の辞書（日本語の文がキー）。訳が無い文は英語で出す
+const tx = o => (o ? (lang === 'ko' ? (o.ko ?? window.HKO[o.ja] ?? o.en ?? o.ja) : (o[lang] ?? o.ja)) : '')
+const q = s => lang === 'ja' ? `「${s}」` : ` “${s}”`
 const yen = n => '¥' + Math.round(n).toLocaleString('en-US')
 const len = s => [...s].length
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
@@ -25,7 +30,7 @@ export const NUM = {
 }
 
 // ---------- 画像
-const V = '?v=40'
+const V = '?v=41'
 const IMG = {}
 const ITEMS = ['medicine', 'phone', 'papers', 'fish', 'nose', 'duck', 'ticket', 'book', 'cross', 'earbuds', 'readers', 'watch', 'cufflinks', 'tie', 'kairo', 'megusuri', 'drink', 'cards', 'coupons', 'pass']
 // 最初の画面に要る物だけ待つ。コールの絵や事件の人物は準備完了のあと裏で読む
@@ -63,7 +68,7 @@ function pickItems(want, r, avoid = [], g = {}) {
   const a = []
   if (real.length) a.push(real.splice((r() * real.length) | 0, 1)[0])
   const inW = fake.filter(k => [...T.ITEMS[k].w].some(w => w !== want && (g.wants || []).includes(w)))  // 関係ない方の持ち物も、その客の本音の候補を指す物にする（客の人柄だけで消去できない）
-  const from = fake.length && g.speech !== 'hoh' ? (inW.length ? inW : fake) : real  // しぐさが出ない客（源さん）は2つとも本物。重ねて絞る
+  const from = fake.length ? (inW.length ? inW : fake) : real  // しぐさが出ない客（源さん）は2つとも本物。重ねて絞る
   if (from.length) a.push(from.splice((r() * from.length) | 0, 1)[0])
   if (a.length === 2 && r() < 0.5) a.reverse()
   return a
@@ -109,10 +114,10 @@ function buildPlay(seed, guestKey, opts = {}) {
     mood: NUM.START, spent: 0, tier: 0, strikes: 0, sil: 0, ex: 0, hits: 0, misses: 0, checked: false, happy: false,
     state: 'wait', node: null, kind: null, choices: null, ti: null, si: 0, said: false, curGest: null, away: false,
   }
-  t.decoys = g.speech === 'hoh' ? {} : { 3: r() < 0.7, 7: r() < 0.5 }
+  t.decoys = { 3: r() < 0.7, 7: r() < 0.5 }
   // 途中で本音が変わるのは turn の客だけでなく、普通の客にもたまに起きる（変わり目は合図が出る）
-  if (!g.turn && g.speech !== 'hoh' && g.gag !== 'young' && r() < 0.35) { t.switchAt = 5; t.want2 = g.wants.filter(x => x !== want)[(r() * (g.wants.length - 1)) | 0] }
-  t.swapAts = g.speech === 'hoh' ? [] : t.switchAt != null ? [2, 8] : [2, 4 + ((r() * 2) | 0) * 2, 8]  // 夜の途中で、本音と関係ない方の持ち物が入れ替わる（本物は残る）。ゲームの偶数の往復
+  if (!g.turn && g.gag !== 'young' && r() < 0.35) { t.switchAt = 5; t.want2 = g.wants.filter(x => x !== want)[(r() * (g.wants.length - 1)) | 0] }
+  t.swapAts = t.switchAt != null ? [2, 8] : [2, 4 + ((r() * 2) | 0) * 2, 8]  // 夜の途中で、本音と関係ない方の持ち物が入れ替わる（本物は残る）。ゲームの偶数の往復
   t.shuffle = shuffle
   return t
 }
@@ -172,10 +177,11 @@ function present(node, kind, again) {
   // しぐさは2往復に1回だけ（奇数の往復。最初の一言は持ち物だけで決める）。出ない往復は、前に見たしぐさと持ち物を覚えて選ぶ
   // 夜に1〜2回、しぐさが関係ない方の持ち物の本音を指す（ごまかし。本音を指すしぐさのほうが多いので、見続ければ分かる）
   const showG = t.ex % 2 === 1, fakeW = [...new Set(t.items.filter(k => !hasW(T.ITEMS[k], t.want)).flatMap(k => [...T.ITEMS[k].w]))].filter(w => w !== t.want)
-  const gw = showG && t.decoys[t.ex] && fakeW.length && t.g.speech !== 'hoh' ? fakeW[(t.gest0 + t.ex) % fakeW.length] : t.want
-  const gs = T.GEST.filter(x => hasW(x, gw) && (gw === t.want || !hasW(x, t.want))); t.curGest = showG && gs.length ? gs[(t.gest0 + (t.ex - 1) / 2) % gs.length] : null; t.gw = gw
+  const gw = showG && t.decoys[t.ex] && fakeW.length ? fakeW[(t.gest0 + t.ex) % fakeW.length] : t.want
+  const gs = (t.g.speech === 'hoh' ? T.HOH.gest : T.GEST).filter(x => hasW(x, gw) && (gw === t.want || !hasW(x, t.want))); t.curGest = showG && gs.length ? gs[(t.gest0 + (t.ex - 1) / 2) % gs.length] : null; t.gw = gw
   if (t.g.speech === 'hoh') {
-    say(tx(T.HOH.line[(t.ex + t.gest0) % T.HOH.line.length])); setClue(`${tx(T.HOH.tr)}「${tx(node.s)}」`, 'tr')
+    // 寡黙なので、しぐさは台詞でなく動作の一行で出す（奇数の往復）。通訳の先輩は一言の意味を伝える
+    say(t.curGest ? `（${tx(t.curGest)}）` : tx(T.HOH.line[(t.ex + t.gest0) % T.HOH.line.length])); setClue(`${tx(T.HOH.tr)}${q(tx(node.s))}`, 'tr')
   } else {
     say(tx(node.s))
     if (t.switchNow) { t.switchNow = false; t.swapNow = false; setClue(tx(t.g.sw || T.SWITCH), 'tip') }
@@ -209,7 +215,7 @@ function react(t, line, face, then) {
   t.reactFx = { kind: face, at: G.t }
   if (face === 'h') Sfx('good'); else if (face === 'c') { t.shake = G.t; Sfx('bad') }
   let s = tx(line)
-  if (t.g.speech === 'hoh') { say(tx(face === 'h' ? T.HOH.hit : T.HOH.cold)); setClue(`${tx(T.HOH.tr)}「${s}」`, 'tr') } else { say(s); hideClue() }
+  if (t.g.speech === 'hoh') { say(tx(face === 'h' ? T.HOH.hit : T.HOH.cold)); setClue(`${tx(T.HOH.tr)}${q(s)}`, 'tr') } else { say(s); hideClue() }
   later(sayMin(s), () => { if (G.tb === t && t.state !== 'gone') then() })
 }
 function setMood(t, d) { t.mood = Math.max(0, Math.min(100, t.mood + d)); refreshBottle() }
@@ -259,7 +265,7 @@ function startEvent(e) {
   if (E.who === 'none') { t.away = true; t.awayAt = G.t }
   Sfx('ev_' + e.k)
   const O = t.g.old && E.old, line = tx((O && O.line) || E.line).replace('{n}', honName(t))
-  if (E.who === 'guest' && t.g.speech === 'hoh') { say(tx(T.HOH.line[2])); setClue(`${tx(T.HOH.tr)}「${line}」`, 'tr') }
+  if (E.who === 'guest' && t.g.speech === 'hoh') { say(tx(T.HOH.line[2])); setClue(`${tx(T.HOH.tr)}${q(line)}`, 'tr') }
   else { say(line, E.who === 'them' ? 'them' : ''); if (e.cue) setClue(tx(e.cue), 'tip'); else hideClue() }
   let lim
   if (E.kind === 'two') lim = Math.max(NUM.EV_TWO, NUM.READ0 + NUM.READ_LINE * (len(line) + (e.cue ? len(tx(e.cue)) : 0)) + 0.04 * E.opts.reduce((a, o) => a + len(tx(o)), 0))
@@ -320,7 +326,7 @@ function evResolve(ok, k) {
   if (res && res.vis) G.evVis = { img: res.vis, at: G.t, out: G.t + sayMin(s) + 0.2 }
   t.reactFx = { kind: ok ? 'h' : 'c', at: G.t }
   if (ok) Sfx('evok'); else { t.shake = G.t; Sfx('bad') }
-  if (t.g.speech === 'hoh' && !(res && res.who === 'them')) { say(tx(ok ? T.HOH.hit : T.HOH.cold)); setClue(`${tx(T.HOH.tr)}「${s}」`, 'tr') }
+  if (t.g.speech === 'hoh' && !(res && res.who === 'them')) { say(tx(ok ? T.HOH.hit : T.HOH.cold)); setClue(`${tx(T.HOH.tr)}${q(s)}`, 'tr') }
   else { say(s, cls); hideClue() }
   updateHud()
   later(sayMin(s) + 0.2, () => {
@@ -386,11 +392,12 @@ function raid(kind) {
 const fxc = $('#fx'), fx = fxc.getContext('2d')
 let confetti = []
 function burst(n) { const W = fxc.width, H = fxc.height, C = ['#f8d9c0', '#e0b08a', '#c0366a', '#fff', '#d8352a']; for (let i = 0; i < n && confetti.length < 260; i++) confetti.push({ x: Math.random() * W, y: -20 - Math.random() * H * 0.5, vx: (Math.random() - .5) * 1.4, vy: 1.6 + Math.random() * 3.2, r: Math.random() * 6.28, vr: (Math.random() - .5) * .3, s: 5 + Math.random() * 9, c: C[(Math.random() * C.length) | 0] }) }
-const honName = t => tx(t.g.name) + tx(t.g.hon)
+// 英語は P() が前後の空白を落とす。韓国語は名前と敬称の間に空白を入れる
+const honName = t => { const h = tx(t.g.hon); return tx(t.g.name) + (lang === 'ko' && h ? ' ' + h : h) }
 function champagneCall(n, t) {
   const who = honName(t)
   const pool = D.CALL.mid.slice(1), k = G.seed + G.bottles * 3
-  const thanks = { ja: D.CALL.mid[0].ja.replace('{n}', who), en: D.CALL.mid[0].en.replace('{n}', who) }
+  const thanks = { ja: D.CALL.mid[0].ja.replace('{n}', who), en: D.CALL.mid[0].en.replace('{n}', who), ko: tx(D.CALL.mid[0]).replace('{n}', who) }
   const lines = n === 3 ? [D.CALL.tower[0], thanks, D.CALL.tower[1], D.CALL.tower[2]]
     : n === 0 ? [D.CALL.drink[0], thanks]
     : [D.CALL.open[0], thanks, pool[k % pool.length]]
@@ -473,7 +480,7 @@ function buildSlip() {
   if (raided) ded.push({ label: u.dedRaid, note: '', yen: NUM.RAID })
   const hours = Math.max(1, Math.ceil(t.ex / 3))
   let comment = u.comments[rk]; if (G.dad && !raided) comment = u.comments.dad; else if (G.banned && !raided) comment = u.comments.ban
-  return { lang, no: 6, job: u.job, date: '2026.12.01', wage: 1200, hours, pay, ded, boss: u.boss, comment: `${u.rankName[rk]}。${comment}`, stamp: u.ranks[rk], stampK: 0, photo: G.snap, footer: u.footer, name: u.name, rk, who, spent: t.spent, evOk: G.evOk, evAll: G.evAll, silent: G.silent }
+  return { lang, no: 6, job: u.job, date: '2026.12.01', wage: 1200, hours, pay, ded, boss: u.boss, comment: `${u.rankName[rk]}${lang === 'ko' ? '. ' : '。'}${comment}`, stamp: u.ranks[rk], stampK: 0, photo: G.snap, footer: u.footer, name: u.name, rk, who, spent: t.spent, evOk: G.evOk, evAll: G.evAll, silent: G.silent }
 }
 function result() {
   store.set('jc_played', '1')
@@ -543,9 +550,11 @@ function closeMenu() { G.menuOpen = false; $('#menu').hidden = true }
 function buildHow() { const u = L(); $('#howBody').innerHTML = `<h2>${u.howto}</h2>` + u.how.map(s => `<p>${s}</p>`).join('') + `<small>${u.legal}</small><a href="privacy.html">${u.privacy}</a>` }
 function applyLang() {
   const u = L(); document.documentElement.lang = lang
-  $('#tSeries').textContent = u.series; $('#tTitle').innerHTML = lang === 'ja' ? '一晩だけ<em>キャバ嬢</em>' : 'HOSTESS<em>FOR A NIGHT</em>'
+  // 韓国語の字は日本語のフォントに無い。韓国語の時だけ読む（給料明細の canvas が描く前に）
+  if (lang === 'ko' && document.fonts && document.fonts.load) ['900 30px "Gothic A1"', '800 16px "Nanum Myeongjo"'].forEach(f => document.fonts.load(f, '가').then(() => { if (G.mode === 'end' && G.result) drawSlip(G.result.stampK) }).catch(() => {}))
+  $('#tSeries').textContent = u.series; $('#tTitle').innerHTML = ({ ja: '一晩だけ<em>キャバ嬢</em>', en: 'HOSTESS<em>FOR A NIGHT</em>', ko: '하룻밤만<em>캬바걸</em>' })[lang]
   $('#tSub').textContent = u.sub; $('#bStart').textContent = u.start; $('#bHow').setAttribute('aria-label', u.howto); $('#howBtn').textContent = u.close; $('#loadT').textContent = u.load
-  $('#bLang').textContent = lang === 'ja' ? 'EN' : 'JA'; $('#tBottle').textContent = u.bottle
+  $('#bLang').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>' + LANG_LABEL[lang]; document.querySelectorAll('#langMenu [data-l]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.l === lang))); $('#tBottle').textContent = u.bottle
   $('#bSayNext').textContent = u.next; $('#bSaySkip').textContent = u.skip; $('#bTitle').setAttribute('aria-label', u.toTitle); $('#bPost').innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.66l-5.21-6.82-5.97 6.82H1.67l7.73-8.84L1.25 2.25h6.83l4.71 6.23 5.45-6.23Zm-1.16 17.52h1.83L7.08 4.13H5.12l11.96 15.64Z"/></svg>'; $('#bPost').setAttribute('aria-label', u.post); $('#bAgain').textContent = u.again;
   buildHow(); updateHud()
   if (G.mode === 'intro') { $('#sayNm').textContent = u.boss; sayLine() }
@@ -729,7 +738,12 @@ function bind() {
   const on = (id, fn) => $(id).addEventListener('click', e => { Snd.init(); fn(e) })
   on('#bStart', () => { Sfx('tap'); startNight() })
   on('#bHow', () => { $('#how').hidden = false }); on('#howBtn', () => { $('#how').hidden = true })
-  on('#bLang', () => { lang = lang === 'ja' ? 'en' : 'ja'; store.set('jc_lang', lang); applyLang() })
+  // 言語: ボタンで3つの一覧を開いて選ぶ。外を押すと閉じる
+  const langMenu = open => { $('#langMenu').hidden = !open; $('#bLang').setAttribute('aria-expanded', String(open)) }
+  on('#bLang', e => { e.stopPropagation(); langMenu($('#langMenu').hidden) })
+  document.querySelectorAll('#langMenu [data-l]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); lang = b.dataset.l; store.set('jc_lang', lang); langMenu(false); applyLang() }))
+  // 外を押して閉じる時は、その1回を下のボタン（札・スタート）に通さない
+  document.addEventListener('click', e => { if ($('#langMenu').hidden || e.target.closest('#langMenu,#bLang')) return; langMenu(false); e.preventDefault(); e.stopPropagation() }, true)
   on('#bMute', () => { Snd.setMute(!Snd.muted); muteIcon() })
   on('#bSayNext', introNext); on('#bSaySkip', introEnd)
   on('#bBottle', openMenu); on('#mBack', () => closeMenu())

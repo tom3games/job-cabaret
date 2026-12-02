@@ -1,4 +1,4 @@
-// 一晩だけキャバ嬢: UI の文言・ドリンクの段・共通の台詞・事件（日英）。客ごとの会話は talk.js、処理は game.js
+// 一晩だけキャバ嬢: UI の文言・ドリンクの段・共通の台詞・事件（日英。韓国語は UI.ko と ko.js）。客ごとの会話は talk.js、処理は game.js
 window.HD = (() => {
   const t = (ja, en) => ({ ja, en })
   // 態度。言葉でなく、しぐさで今の気持ちを見せる（しぐさの無い一歩で出す）
@@ -181,6 +181,24 @@ window.HD = (() => {
       ranks: { raid: 'SHUT\nDOWN', catch: 'SHARP\nEYE', zero: 'FIRED', low: 'ROOKIE', mid: 'PASS', top: 'NO.1\nTONIGHT', legend: 'LEGEND' }, rankName: { raid: 'Shut down', catch: 'Sharp-eyed rookie', zero: 'Fired', low: 'Rookie', mid: 'Pass', top: 'No.1 tonight', legend: 'Legendary rookie' },
       comments: { raid: 'No club tomorrow. For either of us', catch: 'Zero sales. But you saved the club', zero: 'You served whom? Are you a chair?', low: 'You can listen. Now learn to talk', mid: 'Not bad. His wallet had more in it', top: 'He emptied his wallet, smiling', legend: 'Take my seat. Joking. Half joking', dad: 'My father came? Fear the bill', ban: 'Having him escorted out was right. Putting up with it is not service' },
       shareText: (who, s, b, r, ev, all, sil) => `Hostess for a Night: ${who} spent ¥${s.toLocaleString()}, ${b} orders, ${ev}/${all} incidents handled, ${sil} silences. Rank "${r}" #OneDayJob`,
+    },
+    ko: {
+      series: '하루만 직업 체험 #6', title: '하룻밤만 캬바걸', sub: '손님 한 명에게, 얼마나 쓰게 할까?', start: '출근하기', howto: '플레이 방법', close: '닫기', load: '잔을 닦고 있어요', privacy: '개인정보 처리방침',
+      how: ['오늘 밤은 손님 한 명만 전담한다. 돌아가기 전까지 얼마를 쓰게 할 수 있을까', '손님의 소지품과 몸짓을 보고 속마음을 맞힌다. 들어 주길 바란다・웃고 싶다・칭찬받고 싶다・챙겨 주길 바란다・가만히 있고 싶다', '테이블 위 물건은 누르면 읽을 수 있다. 하나는 속마음과 관계없는 물건. 가끔 보여 주는 몸짓으로 구분한다. 물건은 밤 도중에 바뀌고, 몸짓도 가끔 속인다. 속마음 자체도 바뀐다', '잔의 거품이 사라지기 전에 대답한다. 가만히 있으면 식는다', '손이 뻗어 오거나 LINE을 조르면 참지 않는다. 받아넘기거나 스태프를 부른다. 스태프는 하룻밤에 2번까지', '몸을 앞으로 내밀면 드링크를. 싼 것부터 하나씩. 너무 이르거나 지갑을 넘기면 돌아간다', '“넣어 주면 애프터”라는 교환 조건과, 연애 감정을 이용하는 영업은 가게째 멈춘다'],
+      legal: '이 게임은 풍자입니다. 실제 가게나 인물과는 관계없습니다. 음주는 일본 기준 20세가 되고 나서.',
+      boss: '점장', naikin: '스태프',
+      intro: ['체험 신입이지? 오늘 밤은 한 명만 맡아', '소지품과 몸짓으로 속마음을 맞혀', '잔의 거품이 사라지기 전에 대답할 것', '즐겁게 해 준 다음에 드링크. 싼 것부터 순서대로', '싫은 건 참지 마. 받아넘기거나 스태프를 불러'], next: '다음으로', skip: '건너뛰기',
+      tut: { bottle: '몸을 내밀었다. 권할 타이밍이다', items: '테이블 위 물건을 누르면 읽을 수 있다' },
+      bottle: '드링크 권하기', menu: '드링크 메뉴', back: '돌아가기', ura: '선배의 낙서', love: '내가 여자친구가 되어 줄게', tsuke: '넣어 주면 애프터할게',
+      loveYen: 1000000, tsukeYen: 1500000, idcheck: '먼저 신분증을 보여 달라고 한다', sold: '완료', locked: '싼 것부터 하나씩',
+      stopLove: '그건 가게째 멈춰요!', stopTsuke: '우리는 교환 조건, 그만뒀어요!', stopFine: '경위서', stopOk: '죄송해요', kuroLeft: n => `${n}회 남음`,
+      raidLove: '손님의 연애 감정을 이용하는 영업은 신고되어 가게째 멈춥니다', raidTsuke: '교환 조건을 내비치는 영업으로 신고가 들어왔습니다', raidTrade: '“넣어 주면”이라는 교환 조건으로 신고가 들어왔습니다', raidMinor: '일본에서 20세 미만인 분께 술을 내놓았습니다', raidStamp: '영업 정지', toSlip: '급여 명세서로',
+      minorSent: '스태프가 집까지 데려다줘요', nomiFee: '지명비', spent: n => `${n}의 계산`, bottlesHud: n => `주문 ${n}`, again: '한 번 더', toTitle: '타이틀', save: '이미지 저장', post: 'X에 포스트',
+      job: '캬바클럽', name: '체험 캬바걸 님', footer: 'tom3games.github.io/job-cabaret',
+      payComm: '매출 백', payNomi: '지명 백', payBottle: '드링크 백', payMinor: '간파 수당', payBan: '퇴장 대응 수당', payEv: '사건 대응 수당', payTip: '수상한 팁', dedSilent: '침묵', dedEv: '사건 실수', evNote: (a, b) => `${a}/${b}건`, tr: '선배', left: n => `${n}회 남음`, dedWarn: '경위서', dedRaid: '영업 정지 손해', unitN: '회', unitB: '개', unitT: '회', unitP: '명', unitK: '건', note: (who, a) => `${who}의 계산 ¥${a.toLocaleString()}의 20%`,
+      ranks: { raid: '영업\n정지', catch: '간파\n했다', zero: '해고', low: '견습', mid: '합격', top: '오늘\n1등', legend: '전설' }, rankName: { raid: '영업 정지', catch: '간파한 신입', zero: '해고', low: '견습', mid: '합격', top: '오늘의 1등', legend: '전설의 신입' },
+      comments: { raid: '내일부터 가게가 없어. 너도 나도', catch: '매출 제로. 하지만 가게는 지켰어', zero: '접객은 한 거야? 의자가 아니잖아', low: '귀는 있네. 이제 말하는 입을 가져', mid: '나쁘지 않아. 지갑은 조금 더 있었는데', top: '지갑 바닥까지 웃고 돌아갔네', legend: '내 자리를 넘겨줄게. 농담이야. 절반은', dad: '아버지가 오셨어? 청구서가 무서워', ban: '돌아가시게 한 건 정답. 참지 않아도 돼' },
+      shareText: (who, s, b, r, ev, all, sil) => `하룻밤만 캬바걸로 ${who}에게 ¥${s.toLocaleString()}을 쓰게 했다. 주문 ${b}개, 사건 ${ev}/${all}건 처리, 침묵 ${sil}회. 칭호는 “${r}” #하루만직업체험 #하룻밤만캬바걸`,
     },
   }
   return { ATT, WALLET, LINE, BOTTLE, CALL, EVENTS, UI }

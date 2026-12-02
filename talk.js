@@ -636,7 +636,20 @@ window.HT = (() => {
   }
   const ID_OPT = O('i 念のため、身分証いいですか？|Could I see your ID, just in case? > え、あ、はい|Oh, um, sure')
   // 寡黙な人の「……」。言い方だけ変わる。通訳は店の先輩キャスト
-  const HOH = { line: [P('……。'), P('……ん。|...Mm.'), P('…………'), P('……ふう。|...Phew.')], hit: P('ん！！|Mm!!'), cold: P('……。'), tr: P('先輩|Senpai') }
+  // 源さんのしぐさ（台詞でなく動作。職人の小さな動き）
+  const HOHG = [
+    { w: 'l', ...P('何か言いかけて、茶碗を置いた|Starts to speak, sets his cup down') },
+    { w: 'l', ...P('こちらをじっと見て、口を結んだ|Looks at you a while, lips pressed') },
+    { w: 'j', ...P('口の端が、ほんの少し動いた|The corner of his mouth twitches') },
+    { w: 'j', ...P('隣の卓の笑い声に、肩が揺れた|His shoulders shake at a laugh next door') },
+    { w: 'p', ...P('帽子のつばに、そっと触れた|Lightly touches the brim of his cap') },
+    { w: 'p', ...P('作業着の襟を、正した|Straightens the collar of his work jacket') },
+    { w: 'q', ...P('腕を組んで、肩をさすった|Folds his arms, rubs a shoulder') },
+    { w: 'q', ...P('肩を回して、眉をしかめた|Rolls a shoulder, frowns') },
+    { w: 's', ...P('腕を組んで、目を閉じた|Folds his arms, closes his eyes') },
+    { w: 's', ...P('湯呑みを、ただ見つめている|Just gazes at his teacup') },
+  ]
+  const HOH = { gest: HOHG, line: [P('……。'), P('……ん。|...Mm.'), P('…………'), P('……ふう。|...Phew.')], hit: P('ん！！|Mm!!'), cold: P('……。'), tr: P('先輩|Senpai') }
 
   // 誰が来るかのくじの重み。元ホストと店長の父はたまに
   const WEIGHT = { shin: 1, bucho: 1, it: 0.9, shoku: 0.8, gaku: 0.8, sekkyo: 0.8, itai: 0.8, sexh: 0.8, negi: 0.7, tour: 0.7, exh: 0.4, dad: 0.3 }

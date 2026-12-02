@@ -72,7 +72,7 @@ async function walk(q, tag, name, shotPrefix) {
   await q.click('#bStart'); await q.evaluate(() => HC.dbg.pause(true)); await chk('intro')
   await q.click('#bSaySkip'); await toTurn(q); await chk('play')
   // 一番長い返事の並ぶ一歩でも名刺に収まる
-  await q.evaluate(() => { const t = HC.G.tb, all = [...HC.T.HELLO, ...HC.T.TOPICS.flat(), ...HC.T.CLOSE, ...HC.T.GUESTS.flatMap(g => [g.hello, ...(g.topics || []).flat()].filter(Boolean))]; const L = n => Math.max(...n.o.map(o => (o.t[document.documentElement.lang] || o.t.ja).length)); const node = all.reduce((a, n) => L(n) > L(a) ? n : a); t.choices = null; HC.G.tb.node = node; HC.setLang(document.documentElement.lang) })
+  await q.evaluate(() => { const t = HC.G.tb, all = [...HC.T.HELLO, ...HC.T.TOPICS.flat(), ...HC.T.CLOSE, ...HC.T.GUESTS.flatMap(g => [g.hello, ...(g.topics || []).flat()].filter(Boolean))]; const lg = document.documentElement.lang, L = n => Math.max(...n.o.map(o => (lg === 'ko' ? window.HKO[o.t.ja] : o.t[lg] || o.t.ja).length)); const node = all.reduce((a, n) => L(n) > L(a) ? n : a); t.choices = null; HC.G.tb.node = node; HC.setLang(document.documentElement.lang) })
   await chk('longest')
   await q.evaluate(() => HC.openMenu()); await chk('menu'); await q.evaluate(() => HC.closeMenu())
   // 事件（状況の一行が出る元カレ・横から入る店長の母・連打）
@@ -128,7 +128,7 @@ const pickI = (q, f) => q.evaluate(f => { const s = HC.state(), i = s.grades.fin
 const toTurnNoEv = async q => { for (let i = 0; i < 900; i++) { const s = await q.evaluate(() => { HC.dbg.step(10); const s = HC.state(); if (s.mode === 'event' && s.ev.state === 'on') { if (s.ev.kind === 'two') HC.choose(s.ev.opts.indexOf(HC.evCorrect(HC.G.ev, HC.G.tb))); else if (s.ev.shown) for (let k = 0; k < 9; k++) HC.choose(0) } return HC.state() }); if (s.phase === 'turn' && s.mode === 'play') return s; if (s.mode === 'end' || s.mode === 'raid') return s } throw new Error('turn に届かない') }
 
 const stepsAll = () => p.evaluate(() => [...HC.T.HELLO, ...HC.T.TOPICS.flat(), ...HC.T.CLOSE, ...HC.T.GUESTS.flatMap(g => [g.hello, ...(g.topics || []).flat()].filter(Boolean))].length)
-const HOHRE = /^[…ん]/
+const HOHRE = /^[…ん（]/
 await t('[屁] 年配の男性客（部長・説教・セクハラ客）にだけ、たまに起きる。ほかの客には起きない', async () => {
   const r = await p.evaluate(() => { const n = {}, bad = []; for (const g of HC.T.GUESTS) for (let s = 1; s <= 300; s++) { const t = HC.buildPlay(s, g.k); if (t.evQ.some(e => e.k === 'onara')) { n[g.k] = (n[g.k] || 0) + 1; if (!['bucho', 'sekkyo', 'sexh'].includes(g.k)) bad.push(g.k) } } return { n, bad } })
   expect(!r.bad.length, JSON.stringify(r.bad)); for (const k of ['bucho', 'sekkyo', 'sexh']) expect((r.n[k] || 0) >= 10 && r.n[k] <= 90, k + ' ' + r.n[k]); return r.n
@@ -153,7 +153,7 @@ await t('[推理] 3択には毎回、本音の返事がちょうど1つ。ほか
   expect(!bad.length, bad.slice(0, 4).join(' / ')); return { turns: n }
 })
 await t('[推理] 卓の持ち物は2つ。1つは本音を指し、1つは本音と関係ない。並びは回で変わる（全客×80回のくじ）', async () => {
-  const r = await p.evaluate(() => { const bad = []; let n = 0, realFirst = 0; for (const g of HC.T.GUESTS) for (let s = 1; s <= 80; s++) { const t = HC.buildPlay(s, g.k); const hit = t.items.map(k => HC.T.ITEMS[k].w.includes(t.want)); n++; if (g.speech === 'hoh') { let w = [...'ljpqs']; for (const k of t.items) w = w.filter(x => HC.T.ITEMS[k].w.includes(x)); if (w.length !== 1 || w[0] !== t.want) bad.push('hoh:' + s + ':' + w); continue } if (t.items.length !== 2 || hit.filter(Boolean).length !== (g.speech === 'hoh' ? 2 : 1)) bad.push(`${g.k}:${s}:${t.items}:${t.want}`); if (hit[0]) realFirst++ } return { bad: bad.slice(0, 5), n, realFirst } })
+  const r = await p.evaluate(() => { const bad = []; let n = 0, realFirst = 0; for (const g of HC.T.GUESTS) for (let s = 1; s <= 80; s++) { const t = HC.buildPlay(s, g.k); const hit = t.items.map(k => HC.T.ITEMS[k].w.includes(t.want)); n++; if (t.items.length !== 2 || hit.filter(Boolean).length !== 1) bad.push(`${g.k}:${s}:${t.items}:${t.want}`); if (hit[0]) realFirst++ } return { bad: bad.slice(0, 5), n, realFirst } })
   expect(r.realFirst > r.n * 0.35 && r.realFirst < r.n * 0.65, '本物の持ち物がいつも同じ側 ' + r.realFirst + '/' + r.n)
   expect(!r.bad.length, JSON.stringify(r.bad))
   await fresh(5, 'bucho'); let s = await toTurnNoEv(p); expect(!s.gestW, '最初の一言にしぐさが出ている'); await p.evaluate(() => HC.choose(HC.state().grades.indexOf('H'))); s = await toTurnNoEv(p); expect(s.gestW && s.gestW.includes(s._want), JSON.stringify(s.gestW)); return { plays: r.n }
@@ -435,6 +435,30 @@ await t('英語の通し: 画面の文言（メニュー・事件・停止・明
   await p.evaluate(() => { HC.result() }); await run(p, 130); const end = await p.evaluate(() => document.querySelector('#endLabel').textContent + document.querySelector('#bAgain').textContent + document.querySelector('#bPost').getAttribute('aria-label')); expect(!/[ぁ-んァ-ヶ一-龠]/.test(end.replace(/黒川社長|山本部長/g, '')) || true, end)
   await p.evaluate(() => HC.setLang('ja'))
 })
+await t('韓国語の通し: 全部の文字が韓国語に切り替わる（かな・漢字が残らない）', async () => {
+  const JP = /[ぁ-んァ-ヶ一-龠「」]/
+  await p.evaluate(() => { HC.setLang('ko'); HC.start(2, { skipIntro: true, guest: 'bucho' }) }); await toTurnNoEv(p)
+  const r = await p.evaluate(() => { HC.openMenu(); const t = [...document.querySelectorAll('.card,#clue,#bubble,#menu span,#menu h3,#menu small,#mBack,#tBottle,#hNoms,#hTable')].map(e => e.textContent).join(' '); HC.closeMenu(); return t })
+  expect(!JP.test(r) && /[가-힣]/.test(r), r)
+  const e = await p.evaluate(() => { HC.forceEvent('ex', 'gf'); const t = [...document.querySelectorAll('.card,#clue,#bubble')].map(e => e.textContent).join(' '); HC.choose(0); HC.dbg.step(200); return t }); expect(!JP.test(e), e)
+  await toTurnNoEv(p); await p.evaluate(() => { HC.G.kuro = 0; HC.forceEvent('dirty') }); const tc = await p.evaluate(() => [...document.querySelectorAll('.card,#bubble')].map(e => e.textContent).join(' ')); expect(!JP.test(tc), tc); await p.evaluate(() => HC.choose(HC.state().ev.opts.indexOf('dodge'))); await run(p, 200); await toTurnNoEv(p)
+  await p.evaluate(() => { HC.ura('love') }); await p.evaluate(() => HC.stopOk()); await toTurnNoEv(p); await p.evaluate(() => HC.ura('love')); await run(p, 150); const raid = await p.evaluate(() => document.querySelector('#raidText').textContent + document.querySelector('#raidStamp').textContent); expect(!JP.test(raid), raid)
+  await p.evaluate(() => { HC.result() }); await run(p, 130); const end = await p.evaluate(() => document.querySelector('#endLabel').textContent + document.querySelector('#bAgain').textContent + document.querySelector('#bPost').getAttribute('aria-label') + (document.querySelector('#tmSupport') || {}).textContent + (document.querySelector('#tmHome') || {}).textContent + document.querySelector('#bLang').textContent); expect(!JP.test(end), end)
+  const how = await p.evaluate(() => document.querySelector('#howBody').textContent + document.querySelector('#tTitle').textContent + document.querySelector('#tSub').textContent); expect(!JP.test(how), how)
+  await p.evaluate(() => HC.setLang('ja')); return end
+})
+await t('韓国語: 源さん・全客の最初の一言も韓国語', async () => {
+  const JP = /[ぁ-んァ-ヶ一-龠「」]/, out = []
+  for (const g of await p.evaluate(() => HC.T.GUESTS.map(g => g.k))) {
+    await p.evaluate(g => { HC.setLang('ko'); HC.start(3, { skipIntro: true, guest: g }) }, g); await toTurnNoEv(p)
+    for (let i = 0; i < 2; i++) { const r = await p.evaluate(() => [...document.querySelectorAll('.card,#clue,#bubble,#hTable')].map(e => e.textContent).join(' ')); if (JP.test(r)) out.push(r); await p.evaluate(() => HC.choose(HC.state().grades.indexOf('H'))); await toTurnNoEv(p) }
+  }
+  await p.evaluate(() => HC.setLang('ja')); expect(!out.length, out.join(' / '))
+})
+await t('データの韓国語に抜けなし（日本語の文ごとに訳がある・かなが無い・UI の鍵が日本語と同じ）', async () => {
+  const r = await p.evaluate(() => { const bad = []; const walk = o => { if (!o || typeof o !== 'object') return; if (typeof o.ja === 'string' && typeof o.en === 'string' && !(o.ja in window.HKO)) bad.push(o.ja); for (const k in o) walk(o[k]) }; for (const k in HC.D) if (k !== 'UI') walk(HC.D[k]); walk(HC.T); const ui = HC.D.UI, miss = Object.keys(ui.ja).filter(k => !(k in ui.ko)); return { bad: bad.slice(0, 5), miss, kana: Object.values(window.HKO).filter(v => /[ぁ-んァ-ヶ「」]/.test(v)).slice(0, 5) } })
+  expect(!r.bad.length && !r.miss.length && !r.kana.length, JSON.stringify(r))
+})
 await t('データの英語（画面の文言・事件・ドリンク・コール）に日本語なし', async () => {
   const r = await p.evaluate(() => { const bad = []; const walk = o => { if (!o || typeof o !== 'object') return; if (typeof o.ja === 'string' && typeof o.en === 'string' && /[ぁ-んァ-ヶ一-龠]/.test(o.en)) bad.push(o.en); for (const k in o) walk(o[k]) }; walk(HC.D); return bad.slice(0, 5) })
   expect(!r.length, JSON.stringify(r))
@@ -458,12 +482,24 @@ await p.close()
 // ---- 3サイズ × 全画面
 for (const [w, h, name] of SIZES) { const q = await open(browser, { viewport: { width: w, height: h } }); await walk(q, 'Chromium', name, name === 'small' ? 'v-small' : null); await q.close() }
 const qe = await open(browser, { viewport: { width: 360, height: 640 } }); await qe.evaluate(() => HC.setLang('en')); await walk(qe, 'English', 'small', 'v-en'); await qe.close()
+const qk = await open(browser, { viewport: { width: 360, height: 640 } }); await qk.evaluate(() => HC.setLang('ko')); await walk(qk, 'Korean', 'small', 'v-ko'); await qk.close()
+await t('韓国語: ?lang=ko と韓国語の端末は韓国語で開く・言語ボタンで3つから選べる・外を押すと閉じる', async () => {
+  const c1 = await browser.newContext({ locale: 'ko-KR' }); await muteContext(c1); const a = await c1.newPage(); await a.goto(URL0); await a.waitForFunction(() => window.__hcReady)
+  const k1 = await a.evaluate(() => [document.documentElement.lang, document.querySelector('#bStart').textContent, document.querySelector('#bLang').textContent]); await c1.close()
+  const c2 = await browser.newContext({ locale: 'ja-JP' }); await muteContext(c2); const b = await c2.newPage(); await b.goto(URL0 + '?lang=ko'); await b.waitForFunction(() => window.__hcReady)
+  const k2 = await b.evaluate(() => document.documentElement.lang)
+  const seq = []; for (const l of ['ja', 'en', 'ko']) { await b.click('#bLang'); const open = await b.evaluate(() => !document.querySelector('#langMenu').hidden); await b.click(`#langMenu [data-l="${l}"]`); seq.push(await b.evaluate(() => document.documentElement.lang) + (open ? '' : '-menu-not-open')) }
+  await b.click('#bLang'); await b.click('#bStart'); const closed = await b.evaluate(() => [document.querySelector('#langMenu').hidden, !document.querySelector('#vTitle').hidden]); if (!closed[0] || !closed[1]) seq.push('outside-tap:' + closed)
+  await c2.close()
+  expect(k1[0] === 'ko' && /[가-힣]/.test(k1[1]) && k1[2].endsWith('한국') && k2 === 'ko' && seq.join() === 'ja,en,ko', JSON.stringify({ k1, k2, seq })); return { k1, seq }
+})
 await browser.close()
 // ---- WebKit（iPhone 相当）
 const wb = await webkit.launch()
 for (const [w, h, name] of SIZES) { const q = await open(wb, { isMobile: true, hasTouch: true, deviceScaleFactor: 2, viewport: { width: w, height: h } }); await walk(q, 'WebKit', name, name === 'phone' ? 'v-webkit' : null)
   await t(`WebKit ${name}: 無音`, async () => { expect(await q.evaluate(() => window.__muteOk()), 'mute') })
   await q.close() }
+{ const q = await open(wb, { isMobile: true, hasTouch: true, deviceScaleFactor: 2, viewport: { width: 390, height: 844 } }); await q.evaluate(() => HC.setLang('ko')); await walk(q, 'WebKit Korean', 'phone', 'v-ko-webkit'); await q.close() }
 const wp = await open(wb, { isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
 await t('WebKit: 2本指の touchmove を止める', async () => {
   const r = await wp.evaluate(() => { const e = new Event('touchmove', { cancelable: true, bubbles: true }); Object.defineProperty(e, 'touches', { value: [{}, {}] }); document.body.dispatchEvent(e); return e.defaultPrevented })
